@@ -1,0 +1,109 @@
+# Backend setup, testing and limits
+
+Everything runs in Postgres functions on Supabase's free plan. There are no Edge Functions, scheduled jobs or paid services.
+
+## Set up the live project
+
+The migrations do not change dashboard settings. Steps 2 to 4 are manual.
+
+1. **Run the migrations** in the SQL Editor, each once and in this order. Skip any you have already run.
+   1. `supabase/migrations/20261223000000_init.sql`
+   2. `supabase/migrations/20261223220000_question_timer.sql`
+   3. `supabase/migrations/20261224000000_daily_dives.sql`
+
+   The third replaces the first version of the game. It moves the old tables, with any questions in them, to a schema called `legacy` that the game does not use.
+2. **Turn on anonymous sign-ins** on the [Auth providers page](https://supabase.com/dashboard/project/_/auth/providers).
+3. **Raise the anonymous sign-in limit** under Authentication rate limits. The default is [30 per hour for each IP address](https://supabase.com/docs/guides/auth/auth-anonymous), and students on campus Wi-Fi may share one.
+4. **Consider CAPTCHA** before sharing the game widely. [Supabase recommends it](https://supabase.com/docs/guides/auth/auth-anonymous) for anonymous sign-ins and supports [Cloudflare Turnstile and hCaptcha](https://supabase.com/docs/guides/auth/auth-captcha). Turning it on makes every sign-in need a token, so first add the widget to the frontend and pass its token to `initializePlayer(token)`. This has not been tested here.
+5. **Add questions**, as described next.
+
+## Add daily games
+
+Run this in the SQL Editor, once per day of questions. Keep real answers out of this repository.
+
+```sql
+select private.add_daily_game('2027-01-05', $json$[
+  { "prompt": "...", "category": "...", "answers": [
+    { "answer": "Official Name", "tier": "rare", "aliases": ["short name"] }
+  ] }
+]$json$, false);
+```
+
+A game needs exactly seven questions, in playing order. It stays a hidden draft until published:
+
+```sql
+update public.daily_games set status = 'published' where game_date = '2027-01-05';
+```
+
+Publishing ahead is safe, because players only receive today's game. Do not edit a game's questions or answers once its day has started.
+
+## Change the rules
+
+```sql
+update public.game_settings set question_seconds = 30;            -- also intro_seconds, transition_seconds,
+                                                                  -- guesses_per_question, username_change_days,
+                                                                  -- faculty_min_players
+update public.rarity_tiers set depth = 500 where tier = 'rare';   -- finished dives keep their depth
+insert into public.blocked_usernames (term, anywhere) values ('newterm', true);
+```
+
+The username blocklist is a short starting point. Extend it in the dashboard, and to rename a player:
+
+```sql
+update public.profiles set username = 'renamed_1' where lower(username) = 'bad_name';
+```
+
+## Test
+
+The tests need the [Supabase CLI](https://supabase.com/docs/guides/local-development) and Docker. The concurrency test also needs `psql` and Bash (Git Bash or WSL on Windows).
+
+```sh
+npx supabase init       # first time only; keep the existing files
+npx supabase start
+npx supabase db reset   # runs the migrations, then loads supabase/seed.sql
+npx supabase test db    # 128 checks
+bash supabase/tests/concurrency.sh
+```
+
+To use the frontend with the local database, set `enable_anonymous_sign_ins = true` under `[auth]` in `supabase/config.toml` and restart.
+
+`supabase/seed.sql` holds sample questions for development only. Do not run it on the live project.
+
+## What has been tested
+
+| Area | Status |
+| --- | --- |
+| Migrations on top of the first version, with its data in place | Tested on Postgres 16 |
+| Profiles, gameplay, timing, rankings, streaks, clock changes, permissions | 128 automated checks pass |
+| Simultaneous usernames, starts, answers and guesses | Concurrency test passes |
+| `shared/mackrillion-api.ts` with `@supabase/supabase-js` | Tested through PostgREST 16.8 with a stand-in for Supabase Auth |
+| The hosted Supabase project, its Auth service and the Supabase CLI commands above | **Not tested yet** |
+| CAPTCHA | **Not tested** |
+
+## Security
+
+- Every table has Row Level Security on with no policies, and no grants to players. The browser cannot read or write any table.
+- Players can call only the 13 documented functions. Each one identifies the player from their session, not from an argument.
+- Answers are never sent, except the player's own accepted ones. Later prompts are not sent until reached.
+- Leaderboards contain no player ids.
+- The frontend uses only the publishable key. Keep secret keys out of the repository and Vercel's `VITE_` variables.
+
+## Limits of anonymous accounts
+
+- Clearing browser storage, using a private window or switching device creates a new account. That person can dive again and appear twice in rankings. CAPTCHA and sign-in limits slow this down but cannot stop it.
+- A player who loses their session cannot recover their username or streak.
+- The next prompt arrives when the 4-second gap starts, so a script could read it slightly early.
+- Usernames and faculties are self-reported. Do not describe players as verified McMaster students.
+
+## Upkeep
+
+- Supabase [does not delete anonymous users automatically](https://supabase.com/docs/guides/auth/auth-anonymous). This removes old accounts that never chose a username, so rankings are unaffected:
+
+  ```sql
+  delete from auth.users u
+  where u.is_anonymous and u.created_at < now() - interval '30 days'
+    and not exists (select 1 from public.profiles p where p.id = u.id);
+  ```
+
+- [Free projects pause after a week without activity](https://supabase.com/pricing). Check that the project is awake before sharing the game after a quiet spell.
+- Once the old questions are no longer needed: `drop schema legacy cascade;`
