@@ -36,7 +36,7 @@ export default function App() {
   const total = results.reduce((sum, item) => sum + item.points, 0)
   const last = results.at(-1)
   const [depth, setDepth] = useState(0)
-  const [reason, setReason] = useState('')
+  const [wrong, setWrong] = useState(false)
   const gain = (last?.points ?? 0) * 10
   const duration = 1250 + gain * .6
   const showingPrompt = screen === 'prompt' || screen === 'play' || screen === 'out'
@@ -48,11 +48,22 @@ export default function App() {
   }
   const submit = (value: string) => {
     if (locked.current || screen !== 'play') return
-    locked.current = true
-    input.current?.blur()
     const expired = Date.now() >= deadline.current
     const result = checkAnswer(question.id, expired ? '' : value)
-    setReason(expired ? 'Time’s up' : value ? 'Answer not recognized' : 'Skipped')
+    const field = input.current
+    if (!expired && !result.valid) {
+      setWrong(true)
+      field?.focus({preventScroll:true})
+      field?.select()
+      if (field && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        field.getAnimations().forEach(animation => animation.cancel())
+        field.animate([0,-7,7,-5,5,-2,0].map(x => ({ transform: 'translateX(' + x + 'px)' })), 320)
+      }
+      return
+    }
+    locked.current = true
+    setWrong(false)
+    field?.blur()
     setResults(old => [...old, result])
     setScreen('out')
   }
@@ -119,7 +130,7 @@ export default function App() {
     <section className="content">
       <div className="vessel"><Submarine/>{screen !== 'home' && <div className="gauge">{depth.toLocaleString("en-CA")} m</div>}</div>
        {screen === 'dive' && <div className="descent" role="status">
-        <span>{last?.valid ? last.canonical : reason}</span>
+        <span>{last?.valid ? last.canonical : 'Time’s up'}</span>
         {gain ? '+'+gain.toLocaleString('en-CA')+' m' : 'Depth unchanged'}
         {last?.valid && <span>{last.points>=80?'Rare':last.points>=45?'Uncommon':'Common'} · {last.points} pts</span>}
       </div>}
@@ -129,8 +140,8 @@ export default function App() {
         <div className="menu">
         <button className="primary" onClick={start} disabled={screen!=='home'}><span aria-hidden="true">▶</span> Start dive</button>
         <details><summary>How to play</summary>
-          <p>Answer seven questions about Mac. You have 25 seconds each. Take your time, since speed gives no bonus.</p>
-          <p>Rarer answers take you deeper. Each point adds 10 metres, up to 1,000 per answer. Miss or skip and you stay put.</p>
+          <p>Answer seven questions about Mac. Each question starts with 25 seconds.</p>
+          <p>Rarer answers take you deeper. Each point adds 10 metres, up to 1,000 per answer. Try again after a wrong answer. The clock keeps running until you get it right or time runs out.</p>
           <p>Practice mode uses sample scores and a limited answer list.</p>
           <button className="primary" onClick={e=>{const d=e.currentTarget.closest('details')!;d.open=false;d.querySelector('summary')?.focus()}}>Got it</button>
         </details></div>
@@ -142,16 +153,15 @@ export default function App() {
         {<progress aria-label="Time remaining" value={remaining} max={challenge.secondsPerQuestion}/>}
         <h2>{question.prompt}</h2>
         <form onSubmit={e => { e.preventDefault(); if (answer.trim()) submit(answer) }}>
-          <label htmlFor="answer">Your answer</label><input disabled={screen!=='play'} ref={input} id="answer" placeholder="Type your answer…" value={answer} onChange={e => setAnswer(e.target.value)} maxLength={120} autoComplete="off"/>
-          <button className="primary" disabled={screen!=='play'||!answer.trim()} type="submit">Lock in answer <span>→</span></button>
-          <button className="secondary" type="button" disabled={screen!=='play'} onClick={() => submit('')}>Skip question</button>
+          <label htmlFor="answer">Your answer</label><input disabled={screen!=='play'} ref={input} id="answer" placeholder="Type your answer…" value={answer} aria-invalid={wrong} onChange={e => {setWrong(false); setAnswer(e.target.value)}} maxLength={120} autoComplete="off"/>
+          <button className="primary" disabled={screen!=='play'||!answer.trim()} type="submit">{wrong ? 'Try again' : 'Lock in answer'} <span>→</span></button>
         </form>
       </div>}
       {screen === 'results' && <div className="results">
         <div className="recap"><Submarine/><h2 className="eyebrow">DIVE COMPLETE</h2>
         <div className="score">{depth.toLocaleString("en-CA")}<span> m</span></div>
         <p>{total} / 700 pts · {results.filter(r => r.valid).length} of {challenge.questions.length} accepted</p></div>
-        <div className="result-list">{results.map((r, i) => <div key={r.questionId}><span className={'result-icon ' + (r.valid ? 'good' : '')}>{r.valid ? '✓' : '×'}</span><div><strong>{challenge.questions[i].category}</strong><small title={r.canonical || r.answer}>{r.canonical || r.answer || 'Skipped'}</small></div><b>+{r.points*10} m</b></div>)}</div>
+        <div className="result-list">{results.map((r, i) => <div key={r.questionId}><span className={'result-icon ' + (r.valid ? 'good' : '')}>{r.valid ? '✓' : '×'}</span><div><strong>{challenge.questions[i].category}</strong><small title={r.canonical || r.answer}>{r.canonical || r.answer || 'Timed out'}</small></div><b>+{r.points*10} m</b></div>)}</div>
         <div className="actions"><button className="primary" onClick={share}>{feedback || 'Copy results'}</button>
 
         <button className="secondary" onClick={start}>Dive again</button></div>
