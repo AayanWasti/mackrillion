@@ -649,3 +649,16 @@ dialog.leaderboard[open] {
     padding-block: 4px;
   }
 }
+
+.weather-credit {
+  position: absolute;
+  bottom: 3px;
+  right: 5px;
+  color: #c7e5ef;
+  background: #06233dcc;
+  padding: 2px 5px;
+  font: 11px system-ui, sans-serif;
+}
+@container (max-width: 540px) {
+  .weather-credit { top: 4px; left: 5px; right: auto; bottom: auto; }
+}

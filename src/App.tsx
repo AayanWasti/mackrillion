@@ -1,3 +1,4 @@
+import { precipitation, sceneAt, watchCampus } from './weather'
 import { practice, type PracticeLog } from './practice'
 import { useEffect, useRef, useState } from 'react'
 import { api, read, demo, type Day, type Log, type Profile } from './api'
@@ -567,17 +568,38 @@ export default function App() {
         )}
         {demo && <small className="demo">Demo</small>}
       </section>
+      {screen === 'home' && (
+        <a
+          className="weather-credit"
+          href="https://open-meteo.com/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Weather by Open-Meteo
+        </a>
+      )}
       <footer>An unofficial McMaster student game</footer>
     </main>
   )
 }
 
 function Campus() {
+  const overlay = useRef<HTMLCanvasElement>(null)
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const canvas = ref.current!
     const c = canvas.getContext('2d')!
+    const effects = overlay.current!
+    let stopEffects: () => void = () => {}
+    let scene = sceneAt(Date.now())
     function paint() {
+      if (!canvas.clientHeight || !canvas.clientWidth) return
+      const { season, weather, phase } = scene
+      const night = phase === 'night'
+      const snow = season === 0 || weather === 'snow'
+      const grey = weather !== 'clear' && weather !== 'clouds'
+      const storm = weather === 'storm'
+      const frost = '#e6f5ff'
       const w = (canvas.width = Math.round(
         (240 * canvas.clientWidth) / canvas.clientHeight,
       ))
@@ -597,31 +619,78 @@ function Campus() {
         }
       }
       const sky = c.createLinearGradient(0, 0, 0, 157)
-      ;['#573567', '#b85a81', '#fd936c', '#ffe79b'].forEach((v, i) =>
-        sky.addColorStop(i / 3, v),
-      )
+      const palettes = {
+        night: ['#080e32', '#182557', '#3b4078', '#a57597'],
+        dawn: ['#465490', '#ce7994', '#ffbd80', '#fff5b9'],
+        day: ['#2273c2', '#52b5e2', '#ade5f1', '#fff4c4'],
+        dusk: ['#573567', '#b85a81', '#fd936c', '#ffe79b'],
+      }
+      const tones = !grey
+        ? palettes[phase]
+        : night || storm
+          ? ['#0f1830', '#243553', '#444868', '#757692']
+          : ['#536884', '#819db4', '#acc2cc', '#e4e5db']
+      tones.forEach((v, i) => sky.addColorStop(i / 3, v))
       c.fillStyle = sky
       c.fillRect(0, 0, w, 180)
-      for (let i = 0; i < w / 5; i++) {
-        const x = rand(w),
-          y = rand(75)
-        box(x, y, 1, 1, '#ffdda2')
-        if (i % 10 === 0) {
-          box(x - 1, y, 3, 1, '#fff2bd')
-          box(x, y - 2, 1, 5, '#fff2bd')
+      if (night && !grey) {
+        for (let i = 0; i < w / 4; i++) {
+          const x = rand(w),
+            y = rand(98)
+          box(x, y, 1, 1, '#fff3cb')
+          if (i % 12 === 0) {
+            box(x - 1, y, 3, 1, '#ffeda4')
+            box(x, y - 2, 1, 5, '#ffeda4')
+          }
         }
       }
-      disc(mid - Math.min(83, Math.floor(w * 0.41)), 103, 24, '#ffcf86')
-      disc(mid - Math.min(83, Math.floor(w * 0.41)), 103, 21, '#fff3b1')
-      for (let x = -40; x < w + 50; x += 35 + rand(64)) {
-        const y = 47 + rand(74)
-        for (let j = 0; j < 14; j++)
-          box(x + rand(40), y - rand(3) * 2, rand(29) + 3, 2, '#ffbf9277')
+      if (!grey) {
+        const x = mid - Math.min(90, Math.floor(w * 0.35))
+        const y = night ? 77 : phase === 'day' ? 73 : 103
+        disc(x, y, 27, '#fffcc527')
+        disc(x, y, 22, night ? '#adcffd44' : '#ffdf8c88')
+        disc(x, y, night ? 15 : 18, night ? '#ebf7ff' : '#fff8c5')
+        if (night) {
+          disc(x - 6, y + 3, 4, '#ccdef4')
+          disc(x + 5, y - 6, 3, '#ccdef4')
+          disc(x + 3, y + 7, 2, '#ccdef4')
+        }
       }
+      seed = 87
+      for (let x = -45; x < w; x += grey ? 26 : 64 + rand(70)) {
+        const y = 26 + rand(85)
+        if (grey || weather === 'clouds') {
+          const shade =
+            night || storm ? '#283454' : grey ? '#a3b6ca' : '#fff6e2'
+          for (let j = 0; j < 6; j++) disc(x + j * 8, y, 6 + rand(11), shade)
+          box(
+            x - 6,
+            y,
+            56,
+            8,
+            night || storm ? '#202a48' : grey ? '#889eb5' : '#e1edf5',
+          )
+        }
+        for (let j = 0; j < 14; j++)
+          box(
+            x + rand(40),
+            y - rand(3) * 2,
+            rand(29) + 3,
+            2,
+            night ? '#9eb7ef22' : '#fffad344',
+          )
+      }
+      seed = 47
       for (let x = 0; x < w; x += 3) {
         const h = 15 + Math.sin(x / 23) * 6 + rand(5)
-        box(x, 146 - h, 3, h + 26, '#aa5263')
-        box(x, 154 - h + rand(6), 3, h + 24, '#693b59')
+        box(x, 146 - h, 3, h + 26, season === 3 ? '#aa5263' : '#63839a')
+        box(
+          x,
+          154 - h + rand(6),
+          3,
+          h + 24,
+          season === 3 ? '#693b59' : '#41647c',
+        )
       }
       const ink = '#301f39'
       function tree(x: number, y: number, r: number, colors: string[]) {
@@ -646,8 +715,24 @@ function Campus() {
         for (let i = 0; i < 120; i++)
           box(x + rand(r * 2) - r, y + rand(r * 2) - r, 2, 1, colors[rand(4)])
       }
-      const red = ['#54203c', '#962844', '#d64b38', '#ff9450']
-      const gold = ['#803247', '#c95531', '#ee862a', '#ffcd51']
+      const [red, gold] = [
+        [
+          ['#293457', '#4c6486', '#91b3cf', frost],
+          ['#213851', '#315973', '#809fb6', '#cee7fa'],
+        ],
+        [
+          ['#34514c', '#548451', '#89ba55', '#d4eb83'],
+          ['#643552', '#b75d7b', '#ef99a6', '#ffdcc7'],
+        ],
+        [
+          ['#153a42', '#215b46', '#408749', '#89ba4a'],
+          ['#204445', '#39744c', '#64a447', '#bbd853'],
+        ],
+        [
+          ['#54203c', '#962844', '#d64b38', '#ff9450'],
+          ['#803247', '#c95531', '#ee862a', '#ffcd51'],
+        ],
+      ][snow ? 0 : season]
       for (let x = -6; x < w + 20; x += 18)
         tree(x, 148 + rand(11), 13, rand(2) ? red : gold)
       function stone(x: number, y: number, a: number, h: number) {
@@ -669,7 +754,14 @@ function Campus() {
       function windowAt(x: number, y: number, h: number) {
         box(x, y, 6, h, ink)
         box(x + 1, y - 2, 4, 2, ink)
-        box(x + 1, y + 1, 4, h - 2, rand(3) ? '#ffbd5e' : '#754659')
+        const lit = night || phase !== 'day' || storm
+        box(
+          x + 1,
+          y + 1,
+          4,
+          h - 2,
+          rand(3) ? (lit ? '#ffd674' : '#6394ad') : '#493853',
+        )
         box(x + 3, y, 1, h, ink)
         box(x, y + 4, 6, 1, ink)
         box(x - 1, y + h, 8, 1, '#ffcc8f')
@@ -683,6 +775,7 @@ function Campus() {
           1,
           i % 4 ? '#55304b' : '#703b54',
         )
+      if (snow) box(mid - 102, 107, 204, 4, frost)
       stone(mid - 118, 130, 236, 44)
       for (let i = -9; i <= 9; i++)
         for (const y of [136, 154]) windowAt(mid + i * 12, y, 11)
@@ -690,6 +783,9 @@ function Campus() {
         stone(x, 112, 24, 62)
         for (let i = 0; i < 16; i++)
           box(x + 11 - i, 96 + i, 2 + i * 2, 1, '#462940')
+        if (snow)
+          for (let i = 0; i < 10; i++)
+            box(x + 11 - i, 96 + i, 2 + 2 * i, 1, frost)
         for (const y of [118, 136, 154]) windowAt(x + 9, y, 11)
       }
       stone(mid - 24, 85, 48, 89)
@@ -702,6 +798,11 @@ function Campus() {
       for (const y of [91, 114, 137]) box(mid - 19, y, 38, 2, '#ffbf7c')
       for (const x of [-13, -3, 7])
         for (const y of [97, 120]) windowAt(mid + x, y, 14)
+      if (snow) {
+        box(mid - 26, 76, 10, 3, frost)
+        box(mid + 19, 76, 10, 3, frost)
+        for (let x = -16; x < 18; x += 9) box(mid + x, 80, 6, 3, frost)
+      }
       disc(mid, 156, 12, ink)
       box(mid - 12, 156, 25, 18, ink)
       box(mid, 62, 1, 20, ink)
@@ -719,8 +820,35 @@ function Campus() {
         for (let d = 87; d < w / 2 + 40; d += 21)
           tree(mid + side * d, 163, 13, red)
       }
+      // Tint the finished landscape once, preserving warm window lights.
+      if (night || grey) {
+        const layer = c.getImageData(0, 0, w, 172)
+        const pixels = layer.data
+        for (let i = 0; i < pixels.length; i += 4) {
+          if (
+            pixels[i] === 255 &&
+            pixels[i + 1] === 214 &&
+            pixels[i + 2] === 116
+          )
+            continue
+          pixels[i] *= night ? 0.52 : 0.83
+          pixels[i + 1] *= night ? 0.61 : 0.88
+          pixels[i + 2] = pixels[i + 2] * 0.82 + (night ? 24 : 20)
+        }
+        c.putImageData(layer, 0, 0)
+      }
+      if (weather === 'fog') {
+        const fog = c.createLinearGradient(0, 60, 0, 175)
+        fog.addColorStop(0, '#d5e8f000')
+        fog.addColorStop(1, night ? '#a6b8d8aa' : '#e2f1facc')
+        c.fillStyle = fog
+        c.fillRect(0, 60, w, 115)
+      }
       const water = c.createLinearGradient(0, 172, 0, 240)
-      water.addColorStop(0, '#51cdc9')
+      water.addColorStop(
+        0,
+        night || storm ? '#355478' : grey ? '#619eac' : '#51cdc9',
+      )
       water.addColorStop(1, '#0c627e')
       c.fillStyle = water
       c.fillRect(0, 172, w, 68)
@@ -731,12 +859,33 @@ function Campus() {
       }
       for (let i = 0; i < w / 2; i++)
         box(rand(w), 176 + rand(63), rand(14) + 1, 1, '#d4fff945')
+      stopEffects()
+      effects.width = w
+      effects.height = 240
+      stopEffects = precipitation(effects, weather)
     }
+    const stop = watchCampus((next) => {
+      scene = next
+      paint()
+    })
     const observer = new ResizeObserver(paint)
     observer.observe(canvas)
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      stop()
+      stopEffects()
+    }
   }, [])
-  return <canvas ref={ref} aria-hidden="true" />
+  return (
+    <>
+      <canvas ref={ref} aria-hidden="true" />
+      <canvas
+        ref={overlay}
+        aria-hidden="true"
+        style={{ position: 'absolute', inset: 0 }}
+      />
+    </>
+  )
 }
 
 function Submarine() {
