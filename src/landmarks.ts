@@ -136,14 +136,47 @@ export function landmarks(
     for (let j = -11; j <= 11; j += 2) box(x + j, y - 5, 1, 4, trim)
   }
   function flag() {
-    box(0, 58, 1, 22, trim)
-    box(0, 57, 1, 1, light)
-    for (let j = 0; j < 14; j++) {
-      const y = 59 + (j > 6 ? 1 : 0) + (j > 11 ? 1 : 0)
-      box(-1 - j, y, 1, 8, j < 3 || j > 10 ? '#bb2447' : '#fff0cc')
-      if (j >= 5 && j <= 8) box(-1 - j, y + 3, 1, 3, '#b8234b')
+    c.save()
+    if (c.canvas.clientHeight < 500) c.translate(0, 3)
+    box(0, 55, 1, 25, trim)
+    box(0, 54, 1, 1, light)
+    // McMaster shield on maroon cloth. Keep the crest intact between folds.
+    const crest = [
+      'sssssssssssss',
+      'ssgsggmggsgss',
+      'sgggggmgggggs',
+      'ssgsmmmmmsgss',
+      'gggggmmmggggg',
+      'gmggggmggggmg',
+      'gmmmggmggmmmg',
+      'ggmmmmgmmmmgg',
+      'gmmmgmgmgmmmg',
+      'ggmmgggggmmgg',
+      ' gmgmmgmmgmg ',
+      ' ggmggmggmgg ',
+      '  ggmmmmmgg  ',
+      '   gggmggg   ',
+      '     ggg     ',
+    ]
+    for (let j = 0; j < 25; j++) {
+      const y = 55 + Number(j > 4) + Number(j > 20)
+      box(-1 - j, y, 1, 17, j < 4 || j > 20 ? '#76002f' : '#a21247')
+      box(-1 - j, y, 1, 1, '#d44962')
     }
-    box(-7, 61, 1, 6, '#b8234b')
+    crest.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        const pixel = row[x]
+        if (pixel !== ' ')
+          box(
+            -19 + x,
+            57 + y,
+            1,
+            1,
+            pixel === 's' ? '#bac0c5' : pixel === 'g' ? '#ffbd41' : '#70002c',
+          )
+      }
+    })
+    c.restore()
   }
   // University Hall. Gabled west wing, stepped buttresses and two-storey oriel.
   c.save()
