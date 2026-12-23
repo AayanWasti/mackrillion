@@ -1,3 +1,4 @@
+import type { PracticeLog } from './practice'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   api,
@@ -23,7 +24,7 @@ export function Modal({
     const el = ref.current!
     const old = document.activeElement as HTMLElement
     el.showModal()
-    el.querySelector('input')?.focus()
+    if (matchMedia('(pointer:fine)').matches) el.querySelector('input')?.focus()
     return () => {
       el.close()
       old?.focus?.()
@@ -31,6 +32,7 @@ export function Modal({
   }, [])
   return (
     <dialog
+      className={title === 'Leaderboard' ? 'leaderboard' : undefined}
       ref={ref}
       aria-labelledby="panel-title"
       onCancel={(e) => {
@@ -52,10 +54,12 @@ export function Modal({
 }
 export function Player({
   player,
+  guest,
   save,
   close,
 }: {
   player: Profile | null
+  guest: () => void
   save: (p: Profile) => void
   close: () => void
 }) {
@@ -109,7 +113,6 @@ export function Player({
           <label>
             Username
             <input
-              autoFocus
               value={name}
               autoComplete="off"
               autoCapitalize="none"
@@ -144,6 +147,19 @@ export function Player({
           <button className="primary" disabled={busy}>
             {busy ? 'Saving…' : p ? 'Save changes' : 'Start dive'}
           </button>
+          {!p && (
+            <div className="guest-choice">
+              <button
+                disabled={busy}
+                type="button"
+                className="guest"
+                onClick={guest}
+              >
+                Play as guest
+              </button>
+              <small>Unranked practice · No profile or saved progress</small>
+            </div>
+          )}
         </form>
       ) : (
         p && (
@@ -250,7 +266,13 @@ export function Leaders({ close }: { close: () => void }) {
       ) : !rows.length && !outside ? (
         <p>No dives yet.</p>
       ) : (
-        <div className="ranks" tabIndex={0} key={tab}>
+        <div
+          className="ranks"
+          role="region"
+          aria-label="Rankings"
+          tabIndex={0}
+          key={tab}
+        >
           <table>
             <thead>
               <tr>
@@ -269,14 +291,21 @@ export function Leaders({ close }: { close: () => void }) {
                     : !!r.id && r.id === board.own.id)
                 return (
                   <tr key={i} className={own ? 'own' : ''} data-rank={r.rank}>
-                    <td>#{r.rank}</td>
+                    <td>
+                      <span className="place">{r.rank}</span>
+                    </td>
                     <td>
                       {team ? r.faculty : r.username}
-                      {own && (team ? ' · Yours' : ' · You')}
+                      {own && (
+                        <span className="you">{team ? 'Yours' : 'You'}</span>
+                      )}
                       {!team && <small>{r.faculty || '—'}</small>}
                     </td>
                     {team && <td>{r.players}</td>}
-                    <td>{r.depth.toLocaleString()} m</td>
+                    <td>
+                      {r.depth.toLocaleString()}{' '}
+                      <span className="metres">m</span>
+                    </td>
                   </tr>
                 )
               })}
@@ -305,7 +334,7 @@ export function Countdown({ end }: { end: number }) {
     </small>
   )
 }
-export function Share({ log }: { log: Log }) {
+export function Share({ log }: { log: Log | PracticeLog }) {
   const [label, set] = useState('Share results'),
     [busy, lock] = useState(false),
     [manual, show] = useState('')
@@ -320,7 +349,9 @@ export function Share({ log }: { log: Log }) {
       legendary: '🟥',
     }
     const text = [
-      'MacKrillion 🌊 #' + String(log.number).padStart(3, '0'),
+      'guest' in log
+        ? 'MacKrillion 🌊 Guest dive'
+        : 'MacKrillion 🌊 #' + String(log.number).padStart(3, '0'),
       log.questions
         .map((q) =>
           q.result ? icons[q.result.tier.toLowerCase()] || '🟧' : '⬜',
@@ -328,11 +359,15 @@ export function Share({ log }: { log: Log }) {
         .join(''),
       '',
       '🤿 ' + log.depth.toLocaleString('en-CA') + ' m',
-      '🏆 #' + log.rank + ' / ' + log.players,
-      '🔥 ' + log.streak + ' day streak',
-      log.faculty && log.faculty !== 'Prefer not to say'
-        ? '🎓 ' + log.faculty
-        : '',
+      ...('guest' in log
+        ? []
+        : [
+            '🏆 #' + log.rank + ' / ' + log.players,
+            '🔥 ' + log.streak + ' day streak',
+            log.faculty && log.faculty !== 'Prefer not to say'
+              ? '🎓 ' + log.faculty
+              : '',
+          ]),
       '',
       'Can you beat my dive?',
       location.origin + location.pathname,

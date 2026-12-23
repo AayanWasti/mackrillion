@@ -1,3 +1,4 @@
+import { practice, type PracticeLog } from './practice'
 import { useEffect, useRef, useState } from 'react'
 import { api, read, demo, type Day, type Log, type Profile } from './api'
 import { Countdown, Leaders, Modal, Player, Share } from './Community'
@@ -28,10 +29,24 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('home')
   const [index, setIndex] = useState(0)
   const [answer, setAnswer] = useState('')
+  const guest = useRef<ReturnType<typeof practice> | null>(null)
+  function startGuest() {
+    guest.current = practice()
+    open(null)
+    fail('')
+    setLog(undefined)
+    setDay(undefined)
+    setDepth(0)
+    setIndex(0)
+    setAnswer('')
+    setWrong(false)
+    setRemaining(25)
+    setScreen('intro')
+  }
   const [profile, setProfile] = useState<Profile | null>(null)
   const [panel, open] = useState<'profile' | 'board' | 'rules' | null>(null)
   const [day, setDay] = useState<Day>()
-  const [log, setLog] = useState<Log>()
+  const [log, setLog] = useState<Log | PracticeLog>()
   const [error, fail] = useState('')
   const [busy, setBusy] = useState(false)
   const pending = useRef(false)
@@ -49,7 +64,10 @@ export default function App() {
     screen === 'prompt' || screen === 'play' || screen === 'out'
   const atSurface = depth === 0
   const moving = screen === 'dive' && gain > 0
-  const reset = day ? Date.parse(day.next_challenge_at) - offset.current : 0
+  const reset =
+    day && !guest.current
+      ? Date.parse(day.next_challenge_at) - offset.current
+      : 0
   function sync(d: Day) {
     offset.current = Date.parse(d.server_time) - Date.now()
     setDay(d)
@@ -69,6 +87,12 @@ export default function App() {
     }
   }
   async function finish(d: Day) {
+    if (guest.current) {
+      setLog({ guest: true, questions: d.questions, depth: d.total_depth })
+      setDepth(d.total_depth)
+      setScreen('results')
+      return
+    }
     const summary = await read(api.getDiveResults(d.dive_id!))
     if (
       !summary ||
@@ -158,11 +182,13 @@ export default function App() {
     const id = day.dive_id!
     const expired = Date.now() + offset.current >= Date.parse(question.ends_at!)
     await run(async () => {
-      const d = await read(
-        expired
-          ? api.timeoutQuestion(id, index)
-          : api.submitAnswer(id, index, value),
-      )
+      const d = guest.current
+        ? guest.current.answer(index, expired ? '' : value)
+        : await read(
+            expired
+              ? api.timeoutQuestion(id, index)
+              : api.submitAnswer(id, index, value),
+          )
       if (d.dive_id !== id) throw Error('The daily dive has changed.')
       sync(d)
       if (d.questions[index].status === 'open') {
@@ -199,7 +225,13 @@ export default function App() {
     }
     if (screen === 'intro') after(850, 'prompt')
     if (screen === 'prompt')
-      run(async () => resume(await read(api.startDailyDive())))
+      run(async () =>
+        resume(
+          guest.current
+            ? guest.current.start(index)
+            : await read(api.startDailyDive()),
+        ),
+      )
     if (screen === 'out') after(430, 'dive')
     if (screen === 'dive') {
       if (!gain || reduced) {
@@ -351,7 +383,8 @@ export default function App() {
           <div className="game">
             <div className="game-meta">
               <span>
-                PROMPT {index + 1} / {day.questions.length}
+                {guest.current ? 'GUEST' : 'PROMPT'} {index + 1} /{' '}
+                {day.questions.length}
               </span>
               <strong>
                 {depth >= 6000
@@ -438,15 +471,22 @@ export default function App() {
                 {log.depth.toLocaleString('en-CA')}
                 <span> m</span>
               </div>
-              <p>
-                #{log.rank} / {log.players} on campus · Beat {log.beaten}%
-              </p>
-              <p>
-                {log.streak} day streak ·{' '}
-                {log.personalBest ? 'New best!' : 'Best'}{' '}
-                {log.best.toLocaleString()} m
-              </p>
-              <Countdown end={reset} />
+              {'guest' in log ? (
+                <p>Guest dive · Unranked</p>
+              ) : (
+                <>
+                  {' '}
+                  <p>
+                    #{log.rank} / {log.players} on campus · Beat {log.beaten}%
+                  </p>
+                  <p>
+                    {log.streak} day streak ·{' '}
+                    {log.personalBest ? 'New best!' : 'Best'}{' '}
+                    {log.best.toLocaleString()} m
+                  </p>
+                  <Countdown end={reset} />
+                </>
+              )}
             </div>
             <div className="result-list">
               {log.questions.map((q) => (
@@ -461,11 +501,17 @@ export default function App() {
             </div>
             <div className="actions">
               <Share log={log} />
-              <button disabled={busy} onClick={() => open('board')}>
-                Leaderboard
-              </button>
+              {'guest' in log ? (
+                <button onClick={startGuest}>Play again</button>
+              ) : (
+                <button disabled={busy} onClick={() => open('board')}>
+                  Leaderboard
+                </button>
+              )}
               <button
                 onClick={() => {
+                  guest.current = null
+                  setDay(undefined)
                   setScreen('home')
                   setDepth(0)
                   boot()
@@ -479,6 +525,7 @@ export default function App() {
         {panel === 'profile' && (
           <Player
             player={profile}
+            guest={startGuest}
             close={() => open(null)}
             save={(p) => {
               setProfile(p)
@@ -512,6 +559,9 @@ export default function App() {
               onClick={() => location.reload()}
             >
               Reconnect
+            </button>
+            <button className="guest" onClick={startGuest}>
+              Play as guest
             </button>
           </Modal>
         )}
