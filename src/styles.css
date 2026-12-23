@@ -224,6 +224,11 @@ details[open] button{max-width:280px;margin-top:14px;padding:10px;font-size:25px
 }
 
 @container (max-width:490px) and (max-height:500px){.result-list strong{display:none}.result-list small{font-size:12px}.results{padding:10px}.result-list>div{padding:clamp(2px,calc(3cqh - 6px),7px) 0}.actions .primary{font-size:18px}.actions .secondary{font-size:13px}.result-list b{font-size:11px}}
+/* Anchor the lower hull to the waterline at zero depth. */
+.page.surface:is(.mode-play,.mode-prompt) .vessel{top:calc(var(--height)*.176 - clamp(102px,18svh,168px)*.47)}
+.page.mode-home .vessel{top:calc(var(--height)*.573 - min(45vw,var(--height)*.345)*.45)}
+.game form .primary{grid-column:1/-1}
+.game input[aria-invalid=true]{outline:3px solid #ff7975;outline-offset:3px;border-color:#cb434b;background:#ffe4d8}
 /*! Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jersey)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
