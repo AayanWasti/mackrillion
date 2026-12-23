@@ -1,0 +1,388 @@
+.demo {
+  position: absolute;
+  right: 5px;
+  top: 4px;
+  font: 12px monospace;
+  color: white;
+  background: #06233d;
+  padding: 2px 6px;
+}
+.menu {
+  display: block;
+  width: min(94%, 445px);
+}
+.menu > .primary {
+  width: 100%;
+}
+nav,
+.tabs,
+.history,
+dialog header,
+dialog dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+nav {
+  margin-top: 12px;
+  justify-content: space-around;
+}
+nav button,
+.actions button:not(.primary),
+dialog button:not(.primary) {
+  background: #071f35;
+  color: #fff3da;
+  border: 1px solid #559ba9;
+  border-radius: 3px;
+  font:
+    clamp(17px, 4vw, 23px) Jersey,
+    monospace;
+  padding: 6px 8px;
+}
+nav button:hover,
+.actions button:hover,
+.tabs button[aria-pressed='true'] {
+  background: #ffd069 !important;
+  color: #30172c !important;
+}
+.countdown {
+  display: block;
+  color: #ffdc88;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  margin-top: 10px;
+}
+footer {
+  padding: 6px;
+  font-size: 12px;
+}
+dialog {
+  margin: auto;
+  background: #061f35;
+  color: #fff2d7;
+  border: 3px solid #76cfcc;
+  width: min(92vw, 480px);
+  padding: 20px;
+  max-height: calc(100dvh - 28px);
+  overscroll-behavior: contain;
+  box-shadow:
+    0 0 0 4px #06152d,
+    0 9px #031329;
+  font-size: 15px;
+}
+dialog::backdrop {
+  background: #001125c9;
+}
+dialog header {
+  height: auto;
+  padding: 0;
+  margin-bottom: 14px;
+}
+dialog h2,
+dialog h3 {
+  color: #ffd273;
+  margin: 0;
+  font:
+    36px/1 Jersey,
+    monospace;
+}
+dialog h3 {
+  font-size: 27px;
+  margin-top: 18px;
+}
+dialog p {
+  margin: 8px 0 12px;
+  color: #c5dfec;
+}
+dialog small {
+  display: block;
+  color: #b5d3e6;
+}
+dialog label {
+  display: block;
+  margin-top: 14px;
+}
+dialog input,
+dialog select,
+dialog textarea {
+  display: block;
+  padding: 10px;
+  margin: 4px 0;
+  width: 100%;
+  font-size: 16px;
+  color: #14213a;
+  background: #fff2db;
+}
+dialog .primary {
+  font-size: 27px;
+  padding: 12px;
+  margin: 14px auto 8px;
+}
+dialog [role='alert'] {
+  color: #ffad96;
+}
+dialog dd {
+  margin: 0;
+  color: #ffd373;
+}
+dialog dl div,
+.history {
+  border-top: 1px solid #235169;
+  padding: 5px 0;
+}
+.tabs button {
+  flex: 1;
+}
+.ranks {
+  max-height: calc(100dvh - 215px);
+  overflow: auto;
+  font-size: 14px;
+}
+.ranks table {
+  width: 100%;
+  border-spacing: 0;
+  text-align: left;
+}
+.ranks td,
+.ranks th {
+  padding: 7px 3px;
+  border-bottom: 1px solid #235169;
+  overflow-wrap: anywhere;
+}
+.ranks th {
+  position: sticky;
+  top: 0;
+  background: #103453;
+  z-index: 2;
+}
+.ranks :is(td, th):last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+.ranks [data-rank='1'] {
+  color: #ffcf5f;
+}
+.ranks [data-rank='2'] {
+  color: #c4dcf8;
+}
+.ranks [data-rank='3'] {
+  color: #efa875;
+}
+.ranks .own {
+  background: #11525f;
+  position: sticky;
+  bottom: 0;
+  box-shadow: inset 3px 0 #74f5dc;
+}
+.results .actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 6px;
+}
+.actions .primary {
+  grid-column: 1/-1;
+  width: 100%;
+}
+.results .actions button:not(.primary) {
+  font-size: 20px;
+  padding: 6px 2px;
+}
+.recap p {
+  font-size: 14px;
+  margin: 3px 0;
+}
+.recap .sub {
+  width: 126px !important;
+}
+@container (max-height:740px) {
+  .recap .sub,
+  footer {
+    display: none;
+  }
+  .menu {
+    margin-top: calc(var(--height) * -0.13);
+  }
+  .recap .countdown {
+    margin: 0;
+  }
+  .results .actions .primary {
+    font-size: 22px;
+    padding: 9px;
+  }
+  .results .actions {
+    gap: 10px 4px;
+  }
+}
+@container (max-width:735px) and (height>500px) {
+  .results {
+    gap: 8px;
+    padding: 14px;
+  }
+  .results .actions {
+    grid-template-columns: 1fr 1fr;
+  }
+  .result-list > div {
+    padding: clamp(3px, calc(2.5cqh - 12px), 10px) 0;
+  }
+  .recap p,
+  .countdown {
+    font-size: 13px;
+  }
+}
+@container (max-height:620px) {
+  .menu {
+    margin-top: calc(var(--height) * -0.15);
+  }
+  .menu > .primary {
+    padding: 9px;
+    font-size: 23px;
+  }
+  .recap .eyebrow {
+    font-size: 20px;
+  }
+  .results .score {
+    font-size: 36px;
+  }
+  .result-list > div {
+    padding: 3px 0;
+  }
+  .results .actions button:not(.primary) {
+    font-size: 17px;
+  }
+  .recap p,
+  .countdown {
+    font-size: 12px;
+    margin: 0;
+  }
+}
+@container (max-height:550px) {
+  .result-list strong,
+  .result-list small {
+    display: inline;
+    font-size: 12px;
+  }
+  .result-list small:before {
+    content: ' · ';
+  }
+  .result-list div div {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  .result-list > div {
+    padding: 4px 0;
+  }
+}
+@container (max-height:500px) {
+  .menu {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: 5px;
+    width: 96%;
+    align-items: center;
+  }
+  .menu nav {
+    margin: 0;
+    gap: 3px;
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .menu .countdown {
+    grid-column: 1/-1;
+  }
+  .menu button {
+    padding: 6px 3px;
+    font-size: 16px;
+  }
+  .results .actions {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .results .actions button {
+    width: 100%;
+  }
+  .results .actions .primary {
+    font-size: 18px;
+    padding: 7px;
+    margin-bottom: 5px;
+  }
+}
+@container (max-height:500px) and (max-width:530px) {
+  .menu {
+    display: block;
+    margin-top: calc(var(--height) * -0.2);
+  }
+  .menu nav {
+    margin-top: 8px;
+  }
+  .menu > .primary {
+    font-size: 17px;
+  }
+  .menu .countdown {
+    margin-top: 4px;
+  }
+  .recap p,
+  .countdown {
+    font-size: 10px;
+  }
+}
+@media (max-width: 420px), (max-height: 480px) {
+  dialog {
+    padding: 12px;
+  }
+  dialog h2 {
+    font-size: 28px;
+  }
+  .ranks {
+    font-size: 12px;
+    max-height: max(105px, calc(100dvh - 180px));
+  }
+  .tabs button {
+    padding: 6px !important;
+  }
+}
+@container (max-height:310px) {
+  .results {
+    padding: 8px;
+    gap: 2px 3%;
+  }
+  .results .actions {
+    gap: 3px;
+  }
+  .results .actions button:not(.primary) {
+    padding: 3px;
+    font-size: 15px;
+  }
+  .results .score {
+    font-size: 26px;
+  }
+  .recap .eyebrow {
+    font-size: 16px;
+  }
+  .recap p,
+  .countdown {
+    line-height: 1.1;
+  }
+  .result-list > div {
+    padding: 2px 0;
+  }
+}
+.mode-play .game {
+  animation: promptIn 0.26s ease-out;
+}
+@keyframes promptIn {
+  from {
+    opacity: 0.25;
+    transform: translateY(10px) scale(0.95);
+  }
+}
+.mode-prompt .game {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mode-play .game {
+    animation: none;
+  }
+}

@@ -4,7 +4,7 @@ An original daily campus trivia game for McMaster students. Find valid answers t
 
 ## MVP
 
-- Five daily campus trivia questions
+- Seven daily campus trivia questions
 - Timed answers and validation
 - Rarity-based scoring
 - Shareable results
@@ -17,13 +17,6 @@ An original daily campus trivia game for McMaster students. Find valid answers t
 
 Use pull requests to merge completed work into `main`. Keep secrets out of Git. Agree on the API contract before integrating the frontend and backend.
 
-## Run the frontend prototype
+## Run the frontend
 
-```sh
-npm install
-npm run dev
-```
-
-`npm run build` checks TypeScript and creates the production build.
-
-The current game is a local practice prototype: questions, aliases, and points are illustrative, incomplete, and not based on player statistics. No Supabase connection yet. The `src/game.ts` adapter is the intended integration boundary; confirm its types with the backend developer before replacing the mock.
+Use npm ci and npm run dev. Run npm run build for TypeScript checks and a production bundle. See [the frontend contract](docs/frontend-api-draft.md) for development fixtures, real service configuration, and pending backend additions.
