@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { checkAnswer, getChallenge, type AnswerResult } from './game'
 
-type Screen = 'home' | 'dive' | 'play' | 'review' | 'results'
+type Screen = 'home' | 'dive' | 'play' | 'intro' | 'prompt' | 'out' | 'settle' | 'results'
 const challenge = getChallenge()
 export default function App() {
   const [screen, setScreen] = useState<Screen>('home')
@@ -17,55 +17,74 @@ export default function App() {
   const total = results.reduce((sum, item) => sum + item.points, 0)
   const last = results.at(-1)
   const [depth, setDepth] = useState(0)
-  const diving = screen === 'dive'
+  const [reason, setReason] = useState('')
   const gain = (last?.points ?? 0) * 10
   const duration = 1250 + gain * .6
-  useEffect(() => {
-    if (!diving) return
+  const showingPrompt = screen === 'prompt' || screen === 'play' || screen === 'out'
+  const atSurface = depth === 0
+  const moving = screen === 'dive' && gain > 0
+  const start = () => {
     window.scrollTo(0,0)
-    const finish = () => { setDepth(total*10); setScreen('review') }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      finish()
-      return
-    }
-    const then = performance.now()
-    let frame: number
-    function tick(now: number) {
-      const t = Math.min(1, Math.max(0,(now-then)/duration))
-      if(t === 1) { finish(); return }
-      setDepth(total*10 - Math.round(gain*(1-t*t*(3-2*t))))
-      frame=requestAnimationFrame(tick)
-    }
-    frame=requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  },[diving, duration, gain, total])
-  const startQuestion = (next: number) => {
-    locked.current = false
-    deadline.current = Date.now() + challenge.secondsPerQuestion * 1000
-    setIndex(next); setAnswer(''); setRemaining(challenge.secondsPerQuestion); setScreen('play')
+    setDepth(0); setResults([]); setFeedback(''); setIndex(0)
+    setAnswer(''); setRemaining(challenge.secondsPerQuestion); setScreen('intro')
   }
-  const start = () => { setDepth(0); setResults([]); setFeedback(''); startQuestion(0) }
   const submit = (value: string) => {
-    if (locked.current) return
+    if (locked.current || screen !== 'play') return
     locked.current = true
-    const result = checkAnswer(question.id, Date.now() >= deadline.current ? '' : value)
+    input.current?.blur()
+    window.scrollTo({top:0,behavior:'smooth'})
+    const expired = Date.now() >= deadline.current
+    const result = checkAnswer(question.id, expired ? '' : value)
+    setReason(expired ? 'Time’s up' : value ? 'Answer not recognized' : 'Skipped')
     setResults(old => [...old, result])
-    setScreen(result.points > 0 ? 'dive' : 'review')
+    setScreen('out')
   }
+  // Keep the same camera and pilot mounted for the entire dive.
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let timer = 0, frame = 0
+    function after(ms: number, next: Screen) {
+      timer = window.setTimeout(()=>setScreen(next), reduced ? 0 : ms)
+    }
+    if (screen === 'intro') after(850,'prompt')
+    if (screen === 'prompt') after(330,'play')
+    if (screen === 'out') after(430,'dive')
+    if (screen === 'dive') {
+      if (!gain || reduced) {
+        setDepth(total*10)
+        timer = window.setTimeout(()=>setScreen('settle'),1100)
+      } else {
+        const then = performance.now()
+        function tick(now: number) {
+          const t = Math.min(1,Math.max(0,(now-then)/duration))
+          setDepth(total*10 - Math.round(gain*(1-t*t*(3-2*t))))
+          if (t === 1) setScreen('settle')
+          else frame = requestAnimationFrame(tick)
+        }
+        frame=requestAnimationFrame(tick)
+      }
+    }
+    if (screen === 'settle') {
+      timer=window.setTimeout(()=>{
+        if(index+1 === challenge.questions.length) {setScreen('results');return}
+        setIndex(index+1); setAnswer(''); setRemaining(challenge.secondsPerQuestion)
+        setScreen('prompt')
+      },reduced ? 0 : 600)
+    }
+    return ()=>{cancelAnimationFrame(frame);window.clearTimeout(timer)}
+  },[screen,index,gain,duration,total])
   useEffect(() => {
     if (screen !== 'play') return
-    input.current?.focus()
+    locked.current=false
+    deadline.current = Date.now() + challenge.secondsPerQuestion*1000
+    input.current?.focus({preventScroll:true})
     const timer = window.setInterval(() => {
       const seconds = Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000))
       setRemaining(seconds)
-      if (seconds === 0 && !locked.current) {
-        locked.current = true
-        setResults(old => [...old, checkAnswer(question.id, '')])
-        setScreen('review')
-      }
-    }, 200)
+      if (!seconds) submit('')
+    },100)
     return () => window.clearInterval(timer)
-  }, [screen, question.id])
+  },[screen, question.id])
   const share = async () => {
     const message = 'MacKrillion • Practice dive\\n' +
       results.map(r => r.valid ? '🟩' : '⬜').join('') + ' ' + total*10 + ' m\\n' +
@@ -75,41 +94,39 @@ export default function App() {
       setFeedback('Results copied!')
     } catch { setFeedback('Clipboard unavailable. Your score is ' + total + ' points.') }
   }
-  return <main className={'page mode-'+screen} style={{'--dive': depth/7000, '--time': duration+'ms', '--travel': (31+gain*.023)+'svh'} as React.CSSProperties}>
+  return <main className={'page mode-'+screen+(atSurface?' surface':'')+(moving?' moving':'')} style={{'--dive': depth/7000, '--time': duration+'ms', '--travel': (21+gain*.014)+'svh'} as React.CSSProperties}>
     <div className="scene"><div className="shore"><Campus/></div>
       <div className="rays"/>
       <div className="shoal">{Array.from({length:35},(_,i)=><b key={i} style={{left:(i*37%98)+'%',top:(i*17%100)+'%'}}/>)}</div>
       {Array.from({length:12},(_,i)=><i key={i} style={{left:(i*17%100)+'%',animationDelay:-i*1.7+'s'}}/>)}</div>
     <section className="content">
       <div className="vessel"><Submarine/>{screen !== 'home' && <div className="gauge">{depth.toLocaleString("en-CA")} m</div>}</div>
-      {diving && <div className="descent" role="status"><span>{last?.canonical}</span>+{gain.toLocaleString('en-CA')} m</div>}
-      {screen === 'home' && <div className="home">
+       {screen === 'dive' && <div className="descent" role="status">
+        <span>{last?.valid ? last.canonical : reason}</span>
+        {gain ? '+'+gain.toLocaleString('en-CA')+' m' : 'Depth unchanged'}
+        {last?.valid && <span>{last.points>=80?'Rare':last.points>=45?'Uncommon':'Common'} · {last.points} pts</span>}
+      </div>}
+      {(screen === 'home' || screen === 'intro') && <div className="home">
         <header><h1>Mac<span>Krillion</span></h1>
         <div className="edition">✦ &nbsp; McMaster University &nbsp; ✦</div></header>
         <div className="menu">
-        <button className="primary" onClick={start}><span aria-hidden="true">▶</span> Start dive</button>
+        <button className="primary" onClick={start} disabled={screen!=='home'}><span aria-hidden="true">▶</span> Start dive</button>
         <details><summary>How to play</summary>
           <p>Find the rarest correct answer to seven questions about Mac. You get 25 seconds per question. Enter one answer or skip. Rarer answers take you deeper, up to 1,000 metres per answer. Each point adds 10 metres. Take your time within the limit, since speed gives no bonus. A miss leaves you at the same depth.</p>
           <p>For example, if asked for a campus building, Hamilton Hall takes you down 800 m and MUSC takes you down 150 m. This practice round uses a limited answer list and sample scores.</p>
         </details></div>
       </div>}
-      {(screen === 'play' || screen === 'review') && <div className="game">
+      {showingPrompt && <div className="game">
         <div className="game-meta"><span>PROMPT {index + 1} / {challenge.questions.length}</span><strong>{depth>=6000?'Trench':depth>=4000?'Abyss':depth>=1000?'Midnight zone':depth>=200?'Twilight zone':'Sunlit zone'}</strong></div>
         <div className="segments" aria-hidden="true">{challenge.questions.map((q, i) => <div key={q.id} className={i < results.length ? results[i]?.valid ? 'correct' : 'missed' : i === index ? 'active' : ''}/>)}</div>
-        <div className="question-top"><span className="category">{question.category}</span>{screen === 'play' && <span className={'timer ' + (remaining <= 5 ? 'urgent' : '')}>{remaining}s</span>}</div>
-        {screen === 'play' && <progress aria-label="Time remaining" value={remaining} max={challenge.secondsPerQuestion}/>}
+        <div className="question-top"><span className="category">{question.category}</span>{<span className={'timer ' + (remaining <= 5 ? 'urgent' : '')}>{remaining}s</span>}</div>
+        {<progress aria-label="Time remaining" value={remaining} max={challenge.secondsPerQuestion}/>}
         <h2>{question.prompt}</h2>
-        {screen === 'play' ? <form onSubmit={e => { e.preventDefault(); if (answer.trim()) submit(answer) }}>
-          <label htmlFor="answer">Your answer</label><input ref={input} id="answer" placeholder="Type your answer…" value={answer} onChange={e => setAnswer(e.target.value)} maxLength={120} autoComplete="off"/>
-          <button className="primary" disabled={!answer.trim()} type="submit">Lock in answer <span>→</span></button>
-          <button className="secondary" type="button" onClick={() => submit('')}>Skip question</button>
-        </form> : <div className="answer-feedback" aria-live="polite">
-          <div className={'feedback ' + (last?.valid ? 'good' : 'bad')}>
-            <strong>{last?.valid ? (last.points >= 80 ? 'Rare find! +' : last.points >= 45 ? 'Uncommon! +' : 'Common answer • +') + gain + ' m · ' + last.points + ' pts' : last?.answer ? 'Not in our sample answer list' : 'Question skipped or timed out'}</strong>
-            <p>{last?.canonical ?? (last?.answer || 'No answer submitted.')}</p>
-          </div>
-          <button className="primary" onClick={() => index < challenge.questions.length - 1 ? startQuestion(index + 1) : setScreen('results')}>{index < challenge.questions.length - 1 ? 'Continue dive' : 'View dive log'} <span>→</span></button>
-        </div>}
+        <form onSubmit={e => { e.preventDefault(); if (answer.trim()) submit(answer) }}>
+          <label htmlFor="answer">Your answer</label><input disabled={screen!=='play'} ref={input} id="answer" placeholder="Type your answer…" value={answer} onChange={e => setAnswer(e.target.value)} maxLength={120} autoComplete="off"/>
+          <button className="primary" disabled={screen!=='play'||!answer.trim()} type="submit">Lock in answer <span>→</span></button>
+          <button className="secondary" type="button" disabled={screen!=='play'} onClick={() => submit('')}>Skip question</button>
+        </form>
       </div>}
       {screen === 'results' && <div className="results">
         <div className="eyebrow">DIVE COMPLETE</div><h2>Final depth</h2>
