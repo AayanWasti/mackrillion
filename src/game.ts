@@ -60,7 +60,16 @@ const fixtures: { question: Question; answers: Entry[] }[] = [
     entry('Figure skating',85),entry('Ultimate frisbee',70,'ultimate','frisbee'),entry('Equestrian',90,'horseback riding'),
     entry('Cheerleading',65,'cheer'),entry('Synchronized swimming',95,'artistic swimming','synchro'),
     entry('Competitive dance',80,'dance'),entry('Lifesaving',95,'lifesaving sport'),entry('Shooting',95)
-  ] }
+  ] },
+  {question:{id:'lakes',category:'Beyond Cootes Paradise',prompt:'Name one of the five Great Lakes.'},answers:[
+    entry('Lake Ontario',15,'Ontario'),entry('Lake Erie',35,'Erie'),entry('Lake Superior',50,'Superior'),
+    entry('Lake Michigan',75,'Michigan'),entry('Lake Huron',100,'Huron')
+  ]},
+  {question:{id:'faculties',category:'Across campus',prompt:'Name one of McMaster’s six faculties.'},answers:[
+    entry('Engineering',20,'Eng'),entry('Health Sciences',15,'health sci','health science','healthsci','FHS'),
+    entry('Science',35,'sci','sciences'),entry('Social Sciences',65,'soc sci','social science','socsci'),
+    entry('Business',55,'DeGroote','DeGroote School of Business','Commerce'),entry('Humanities',100,'Hum')
+  ]}
 ]
 const bank = (id:string) => fixtures.find(f=>f.question.id===id)!.answers
 bank('buildings').push(...bank('residences'))
@@ -70,6 +79,7 @@ export function getChallenge(): Challenge {
 }
 export function checkAnswer(questionId: string, answer: string): AnswerResult {
   let key = normalize(answer)
+  if(questionId === 'faculties') key = key.replace(/^facultyof/,'')
   if(questionId === 'sports') key = key.replace(/^(mens|womens|men|women)/,'')
   if(questionId === 'residences') key = key.replace(/(residence|res)$/,'')
   const match = key ? fixtures.find(({ question }) => question.id === questionId)?.answers.find(item =>
