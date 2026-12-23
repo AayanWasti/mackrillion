@@ -1,3 +1,4 @@
+import { landmarks } from './landmarks'
 import { precipitation, sceneAt, watchCampus } from './weather'
 import { practice, type PracticeLog } from './practice'
 import { useEffect, useRef, useState } from 'react'
@@ -645,8 +646,8 @@ function Campus() {
         }
       }
       if (!grey) {
-        const x = mid - Math.min(90, Math.floor(w * 0.35))
-        const y = night ? 77 : phase === 'day' ? 73 : 103
+        const x = mid + Math.min(12, Math.floor(w * 0.05))
+        const y = night ? 79 : phase === 'day' ? 78 : 99
         disc(x, y, 27, '#fffcc527')
         disc(x, y, 22, night ? '#adcffd44' : '#ffdf8c88')
         disc(x, y, night ? 15 : 18, night ? '#ebf7ff' : '#fff8c5')
@@ -735,91 +736,24 @@ function Campus() {
       ][snow ? 0 : season]
       for (let x = -6; x < w + 20; x += 18)
         tree(x, 148 + rand(11), 13, rand(2) ? red : gold)
-      function stone(x: number, y: number, a: number, h: number) {
-        box(x - 1, y - 1, a + 2, h + 2, ink)
-        box(x, y, a, h, '#b76d59')
-        for (let j = 0; j < h - 2; j += 3)
-          for (let i = 0; i < a - 5; i += 6)
-            box(
-              x + i,
-              y + j,
-              5,
-              2,
-              ['#cf8361', '#e09a6b', '#be775f', '#af6558'][rand(4)],
-            )
-        box(x, y, 2, h, '#ffd38c')
-        box(x + a - 5, y, 5, h, '#744052')
-        box(x - 1, y, a + 2, 2, '#efb776')
-      }
-      function windowAt(x: number, y: number, h: number) {
-        box(x, y, 6, h, ink)
-        box(x + 1, y - 2, 4, 2, ink)
-        const lit = night || phase !== 'day' || storm
-        box(
-          x + 1,
-          y + 1,
-          4,
-          h - 2,
-          rand(3) ? (lit ? '#ffd674' : '#6394ad') : '#493853',
-        )
-        box(x + 3, y, 1, h, ink)
-        box(x, y + 4, 6, 1, ink)
-        box(x - 1, y + h, 8, 1, '#ffcc8f')
-      }
-      // Collegiate stone wings and a central crenellated tower.
-      for (let i = 0; i < 21; i++)
-        box(
-          mid - 102 - i,
-          109 + i,
-          204 + 2 * i,
-          1,
-          i % 4 ? '#55304b' : '#703b54',
-        )
-      if (snow) box(mid - 102, 107, 204, 4, frost)
-      stone(mid - 118, 130, 236, 44)
-      for (let i = -9; i <= 9; i++)
-        for (const y of [136, 154]) windowAt(mid + i * 12, y, 11)
-      for (const x of [mid - 92, mid + 68]) {
-        stone(x, 112, 24, 62)
-        for (let i = 0; i < 16; i++)
-          box(x + 11 - i, 96 + i, 2 + i * 2, 1, '#462940')
-        if (snow)
-          for (let i = 0; i < 10; i++)
-            box(x + 11 - i, 96 + i, 2 + 2 * i, 1, frost)
-        for (const y of [118, 136, 154]) windowAt(x + 9, y, 11)
-      }
-      stone(mid - 24, 85, 48, 89)
-      for (const x of [mid - 26, mid + 19]) {
-        stone(x, 79, 8, 95)
-        box(x - 1, 77, 10, 3, '#ffc182')
-        box(x + 3, 70, 2, 7, ink)
-      }
-      for (let x = -16; x < 18; x += 9) stone(mid + x, 81, 5, 6)
-      for (const y of [91, 114, 137]) box(mid - 19, y, 38, 2, '#ffbf7c')
-      for (const x of [-13, -3, 7])
-        for (const y of [97, 120]) windowAt(mid + x, y, 14)
-      if (snow) {
-        box(mid - 26, 76, 10, 3, frost)
-        box(mid + 19, 76, 10, 3, frost)
-        for (let x = -16; x < 18; x += 9) box(mid + x, 80, 6, 3, frost)
-      }
-      disc(mid, 156, 12, ink)
-      box(mid - 12, 156, 25, 18, ink)
-      box(mid, 62, 1, 20, ink)
-      box(mid + 1, 62, 15, 8, '#8d113c')
-      box(mid + 2, 63, 12, 1, '#ff8b69')
-      box(mid + 5, 65, 6, 3, '#ffcf60')
+      const { left, right } = landmarks(c, snow, phase !== 'day' || storm, red)
       for (const side of [-1, 1]) {
-        for (let d = 118; d < w / 2 + 60; d += 39)
+        const origin = side < 0 ? left : right
+        for (
+          let d = Math.min(124, Math.max(63, mid * 0.42));
+          d < mid + 45;
+          d += 37
+        )
           tree(
-            mid + side * d,
-            122 + rand(20),
-            28 + rand(15),
+            origin + side * d,
+            116 + rand(24),
+            21 + rand(16),
             rand(2) ? gold : red,
           )
-        for (let d = 87; d < w / 2 + 40; d += 21)
-          tree(mid + side * d, 163, 13, red)
+        for (let d = 57; d < mid + 30; d += 17)
+          tree(origin + side * d, 164, 7 + rand(6), red)
       }
+      if (mid > 125) tree(mid - 19, 138, 21, gold)
       // Tint the finished landscape once, preserving warm window lights.
       if (night || grey) {
         const layer = c.getImageData(0, 0, w, 172)
