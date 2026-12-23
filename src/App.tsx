@@ -4,6 +4,25 @@ import { checkAnswer, getChallenge, type AnswerResult } from './game'
 type Screen = 'home' | 'dive' | 'play' | 'intro' | 'prompt' | 'out' | 'settle' | 'results'
 const challenge = getChallenge()
 export default function App() {
+  useEffect(() => {
+    // Mobile keyboards can shrink the visual viewport without changing CSS vh.
+    const viewport = window.visualViewport
+    const root = document.getElementById('root')!
+    function resize() {
+      if (viewport && viewport.scale !== 1) return
+      root.style.height = (viewport?.height ?? window.innerHeight) + 'px'
+      root.style.top = (viewport?.offsetTop ?? 0) + 'px'
+    }
+    resize()
+    viewport?.addEventListener('resize',resize)
+    viewport?.addEventListener('scroll',resize)
+    window.addEventListener('resize',resize)
+    return () => {
+      viewport?.removeEventListener('resize',resize)
+      viewport?.removeEventListener('scroll',resize)
+      window.removeEventListener('resize',resize)
+    }
+  },[])
   const [screen, setScreen] = useState<Screen>('home')
   const [index, setIndex] = useState(0)
   const [answer, setAnswer] = useState('')
@@ -24,7 +43,6 @@ export default function App() {
   const atSurface = depth === 0
   const moving = screen === 'dive' && gain > 0
   const start = () => {
-    window.scrollTo(0,0)
     setDepth(0); setResults([]); setFeedback(''); setIndex(0)
     setAnswer(''); setRemaining(challenge.secondsPerQuestion); setScreen('intro')
   }
@@ -32,7 +50,6 @@ export default function App() {
     if (locked.current || screen !== 'play') return
     locked.current = true
     input.current?.blur()
-    window.scrollTo({top:0,behavior:'smooth'})
     const expired = Date.now() >= deadline.current
     const result = checkAnswer(question.id, expired ? '' : value)
     setReason(expired ? 'Time’s up' : value ? 'Answer not recognized' : 'Skipped')
@@ -92,7 +109,7 @@ export default function App() {
     try {
       await navigator.clipboard.writeText(message.replaceAll('\\n', '\n'))
       setFeedback('Results copied!')
-    } catch { setFeedback('Clipboard unavailable. Your score is ' + total + ' points.') }
+    } catch { setFeedback('Copy failed') }
   }
   return <main className={'page mode-'+screen+(atSurface?' surface':'')+(moving?' moving':'')} style={{'--dive': depth/7000, '--time': duration+'ms', '--travel': (21+gain*.014)+'svh'} as React.CSSProperties}>
     <div className="scene"><div className="shore"><Campus/></div>
@@ -112,8 +129,10 @@ export default function App() {
         <div className="menu">
         <button className="primary" onClick={start} disabled={screen!=='home'}><span aria-hidden="true">▶</span> Start dive</button>
         <details><summary>How to play</summary>
-          <p>Find the rarest correct answer to seven questions about Mac. You get 25 seconds per question. Enter one answer or skip. Rarer answers take you deeper, up to 1,000 metres per answer. Each point adds 10 metres. Take your time within the limit, since speed gives no bonus. A miss leaves you at the same depth.</p>
-          <p>For example, if asked for a campus building, Hamilton Hall takes you down 800 m and MUSC takes you down 150 m. This practice round uses a limited answer list and sample scores.</p>
+          <p>Answer seven questions about Mac. You have 25 seconds each. Take your time, since speed gives no bonus.</p>
+          <p>Rarer answers take you deeper. Each point adds 10 metres, up to 1,000 per answer. Miss or skip and you stay put.</p>
+          <p>Practice mode uses sample scores and a limited answer list.</p>
+          <button className="primary" onClick={e=>{const d=e.currentTarget.closest('details')!;d.open=false;d.querySelector('summary')?.focus()}}>Got it</button>
         </details></div>
       </div>}
       {showingPrompt && <div className="game">
@@ -129,13 +148,13 @@ export default function App() {
         </form>
       </div>}
       {screen === 'results' && <div className="results">
-        <div className="eyebrow">DIVE COMPLETE</div><h2>Final depth</h2>
+        <div className="recap"><Submarine/><h2 className="eyebrow">DIVE COMPLETE</h2>
         <div className="score">{depth.toLocaleString("en-CA")}<span> m</span></div>
-        <p>{total} / 700 pts · {results.filter(r => r.valid).length} of {challenge.questions.length} accepted answers</p>
-        <div className="result-list">{results.map((r, i) => <div key={r.questionId}><span className={'result-icon ' + (r.valid ? 'good' : '')}>{r.valid ? '✓' : '×'}</span><div><strong>{challenge.questions[i].category}</strong><small>{r.canonical || r.answer || 'Skipped'}</small></div><b>+{r.points*10} m</b></div>)}</div>
-        <button className="primary" onClick={share}>Copy results <span>↗</span></button>
-        {feedback && <p className="footnote" role="status">{feedback}</p>}
-        <button className="secondary" onClick={start}>Dive again</button>
+        <p>{total} / 700 pts · {results.filter(r => r.valid).length} of {challenge.questions.length} accepted</p></div>
+        <div className="result-list">{results.map((r, i) => <div key={r.questionId}><span className={'result-icon ' + (r.valid ? 'good' : '')}>{r.valid ? '✓' : '×'}</span><div><strong>{challenge.questions[i].category}</strong><small title={r.canonical || r.answer}>{r.canonical || r.answer || 'Skipped'}</small></div><b>+{r.points*10} m</b></div>)}</div>
+        <div className="actions"><button className="primary" onClick={share}>{feedback || 'Copy results'}</button>
+
+        <button className="secondary" onClick={start}>Dive again</button></div>
       </div>}
     </section>
     <footer>An unofficial McMaster student game</footer>
