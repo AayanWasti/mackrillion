@@ -77,6 +77,25 @@ h1{font-size:min(18vw,calc(var(--height)*.131))}
 footer{color:#a6cbd4}
 @media(prefers-reduced-motion:reduce){.sub,.shoal b{animation:none}.shoal,.page:not(.mode-home) .scene:before{transition:none}}
 
+.page:not(.mode-home) .sub{width:clamp(126px,20svh,178px)}
+.mode-dive .scene:before,.mode-dive .shoal{transition:none!important}
+.mode-dive .vessel{position:absolute;top:12svh;left:0;width:100%;margin:0;flex-direction:column;gap:5px;animation:descend var(--time) ease-in-out both}
+.mode-dive .sub{animation:pitch var(--time) ease-in-out both}
+.mode-dive .gauge{font-size:38px;font-variant-numeric:tabular-nums}
+.mode-dive footer{display:none}
+.descent{position:absolute;top:4svh;left:5%;width:90%;font:clamp(28px,5svh,54px)/1 Jersey,monospace;text-align:center;color:#ffcf62;text-shadow:2px 3px #06213b}
+.descent span{display:block;font:600 16px/1.5 system-ui;color:#fff}
+.mode-dive .wake,.mode-dive .wake:before,.mode-dive .wake:after{position:absolute;content:'';width:9px;height:9px;left:0;top:55%;border-radius:50%;border:2px solid #b5faff;box-shadow:-18px -4px #d6ffff96,-32px -17px #98faff66,-56px -6px #aaffff88;animation:trail .48s linear infinite}
+.mode-dive .wake:before{animation-delay:-.24s;top:-10px}
+.mode-dive .wake:after{animation-delay:-.15s;top:12px}
+@keyframes trail{to{transform:translate(-59px,-16px) scale(.4);opacity:0}}
+@keyframes pitch{0%,100%{transform:rotate(0)}28%,65%{transform:rotate(45deg)}85%{transform:rotate(9deg)}}
+@keyframes descend{0%{transform:translate(-15vw,6svh)}100%{transform:translate(6vw,min(var(--travel),calc(84svh - 175px)))}}
+.mode-dive .scene i{animation-duration:1.5s}
+.mode-review .game{animation:reveal .24s ease-out}
+@keyframes reveal{from{opacity:0;transform:translateY(15px)}}
+@media(prefers-reduced-motion:reduce){.page *{animation:none!important;transition:none!important}}
+
 /*! Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jersey)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
