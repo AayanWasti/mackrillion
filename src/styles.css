@@ -59,10 +59,8 @@ h1{font-size:min(18vw,calc(var(--height)*.131))}
 .sub:after{content:'';position:absolute;top:54%;left:96%;width:70%;height:35%;background:linear-gradient(90deg,#fff7ae88,transparent);clip-path:polygon(0 0,100% 25%,100% 100%,0 14%)}
 @keyframes bob{50%{transform:translateY(-6px)}}
 .gauge{font:42px Jersey,monospace;color:#ffe49a;text-shadow:3px 3px #082841}
-.page:not(.mode-home) .shore{display:none}
 .page:not(.mode-home) .scene{background:linear-gradient(#128c9e,#063855 65%,#041931)}
 .page:not(.mode-home) .scene:before{content:'';position:absolute;inset:0;background:#030623;opacity:calc(.13 + var(--dive)*.84);transition:opacity 1s}
-.page:not(.mode-home) .rays{top:0;opacity:calc(1 - var(--dive))}
 .scene i{top:auto;bottom:-2%;width:9px;height:9px;border:1px solid #afffff99;border-radius:50%;background:transparent;box-shadow:inset 1px 1px #fff9;animation:rise 7s linear infinite}
 @keyframes rise{to{transform:translate(18px,-115vh)}}
 .mode-home .scene i{animation-name:surface}
@@ -77,24 +75,53 @@ h1{font-size:min(18vw,calc(var(--height)*.131))}
 footer{color:#a6cbd4}
 @media(prefers-reduced-motion:reduce){.sub,.shoal b{animation:none}.shoal,.page:not(.mode-home) .scene:before{transition:none}}
 
-.page:not(.mode-home) .sub{width:clamp(126px,20svh,178px)}
 .mode-dive .scene:before,.mode-dive .shoal{transition:none!important}
-.mode-dive .vessel{position:absolute;top:12svh;left:0;width:100%;margin:0;flex-direction:column;gap:5px;animation:descend var(--time) ease-in-out both}
-.mode-dive .sub{animation:pitch var(--time) ease-in-out both}
-.mode-dive .gauge{font-size:38px;font-variant-numeric:tabular-nums}
 .mode-dive footer{display:none}
 .descent{position:absolute;top:4svh;left:5%;width:90%;font:clamp(28px,5svh,54px)/1 Jersey,monospace;text-align:center;color:#ffcf62;text-shadow:2px 3px #06213b}
 .descent span{display:block;font:600 16px/1.5 system-ui;color:#fff}
-.mode-dive .wake,.mode-dive .wake:before,.mode-dive .wake:after{position:absolute;content:'';width:9px;height:9px;left:0;top:55%;border-radius:50%;border:2px solid #b5faff;box-shadow:-18px -4px #d6ffff96,-32px -17px #98faff66,-56px -6px #aaffff88;animation:trail .48s linear infinite}
-.mode-dive .wake:before{animation-delay:-.24s;top:-10px}
-.mode-dive .wake:after{animation-delay:-.15s;top:12px}
+.moving .wake,.moving .wake:before,.moving .wake:after{position:absolute;content:'';width:9px;height:9px;left:0;top:55%;border-radius:50%;border:2px solid #b5faff;box-shadow:-18px -4px #d6ffff96,-32px -17px #98faff66,-56px -6px #aaffff88;animation:trail .48s linear infinite}
+.moving .wake:before{animation-delay:-.24s;top:-10px}
+.moving .wake:after{animation-delay:-.15s;top:12px}
 @keyframes trail{to{transform:translate(-59px,-16px) scale(.4);opacity:0}}
 @keyframes pitch{0%,100%{transform:rotate(0)}28%,65%{transform:rotate(45deg)}85%{transform:rotate(9deg)}}
-@keyframes descend{0%{transform:translate(-15vw,6svh)}100%{transform:translate(6vw,min(var(--travel),calc(84svh - 175px)))}}
-.mode-dive .scene i{animation-duration:1.5s}
-.mode-review .game{animation:reveal .24s ease-out}
 @keyframes reveal{from{opacity:0;transform:translateY(15px)}}
 @media(prefers-reduced-motion:reduce){.page *{animation:none!important;transition:none!important}}
+
+/* The shoreline and vessel stay in one frame of reference. */
+.page:not(.mode-home){display:block;padding:0}
+.page:not(.mode-home) .content{padding-top:clamp(145px,29svh,315px)}
+.page:not(.mode-home) footer{display:none}
+.page .scene{min-height:100svh}
+.shore{transition:transform .95s cubic-bezier(.4,0,.15,1);transform-origin:50% 72%}
+.page:not(.mode-home) .shore{transform:translateY(calc(var(--height)*-.40)) scaleY(.83)}
+.page:not(.surface) .shore{transform:translateY(calc(var(--height)*-.83)) scaleY(.83)}
+.page:not(.mode-home) .rays{top:0;opacity:calc(1 - var(--dive))}
+.surface:not(.mode-home) .rays{top:13svh}
+.surface .scene i{clip-path:inset(0)}
+.shoal{transition:none}
+.surface:not(.mode-home) .shoal{top:14svh}
+.page .vessel{position:absolute;left:0;width:100%;flex-direction:column;gap:0;top:clamp(38px,9svh,110px);margin:0;pointer-events:none;transition:top .6s ease-in-out,transform .6s ease-in-out}
+.mode-home .vessel{top:calc(var(--height)*.60)}
+.mode-intro .vessel{transition-duration:.85s}
+.page:not(.mode-home) .sub{width:clamp(102px,18svh,168px)}
+.sub{transition:width .7s ease-in-out}
+.gauge{font-size:clamp(26px,4svh,40px);line-height:1}
+.mode-intro .gauge{animation:pop .25s .56s both}
+.mode-intro .home{animation:away .42s both;pointer-events:none}
+.mode-intro header{padding-top:calc(var(--height)*.023)}
+.mode-intro .content{padding-top:0!important}
+.mode-prompt .game,.results{animation:pop .33s both}
+.mode-out .game{animation:away .38s both;pointer-events:none}
+.mode-out .vessel,.mode-dive .vessel{transform:translate(-6vw,14svh) scale(.88)}
+.mode-dive.moving .vessel{transform:translate(5vw,calc(14svh + var(--travel))) scale(.88);transition-duration:var(--time)}
+.mode-dive.moving .sub{animation:pitch var(--time) ease-in-out both}
+.mode-dive:not(.moving) .vessel{transform:translate(0,21svh) scale(.88)}
+.mode-settle .vessel{transition-timing-function:cubic-bezier(.45,0,.19,1)}
+.descent{animation:pop .25s both;top:3svh}
+.descent span{font-size:clamp(13px,2svh,19px)}
+@keyframes pop{from{opacity:0;transform:translateY(22px) scale(.84)}to{opacity:1;transform:none}}
+@keyframes away{to{opacity:0;transform:scale(.73) translateY(36px)}}
+@media(max-height:620px){.page:not(.mode-home) .content{padding-top:120px}.page:not(.mode-home) .vessel{top:14px}.game{padding:16px}.game h2{font-size:30px;margin:8px 0}.segments{margin:8px 0}}
 
 /*! Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jersey)
 
