@@ -43,29 +43,33 @@ export default function App() {
     return () => window.clearInterval(timer)
   }, [screen, question.id])
   const share = async () => {
-    const message = 'MacKrillion • Practice round\\n' +
-      results.map(r => r.valid ? '🟩' : '⬜').join('') + ' ' + total + ' pts\\n' +
-      'How well do you know Mac?'
+    const message = 'MacKrillion • Practice dive\\n' +
+      results.map(r => r.valid ? '🟩' : '⬜').join('') + ' ' + total + ' m\\n' +
+      'How deep can you dive?'
     try {
       await navigator.clipboard.writeText(message.replaceAll('\\n', '\n'))
       setFeedback('Results copied!')
     } catch { setFeedback('Clipboard unavailable. Your score is ' + total + ' points.') }
   }
-  return <main className="page">
-    <div className="scene"><Campus/>{Array.from({length:12},(_,i)=><i key={i} style={{left:(i*17%100)+'%',animationDelay:-i*1.7+'s'}}/>)}</div>
+  return <main className={'page mode-'+screen} style={{'--dive': total/700} as React.CSSProperties}>
+    <div className="scene"><div className="shore"><Campus/></div>
+      <div className="rays"/>
+      <div className="shoal">{Array.from({length:35},(_,i)=><b key={i} style={{left:(i*37%98)+'%',top:(i*17%100)+'%'}}/>)}</div>
+      {Array.from({length:12},(_,i)=><i key={i} style={{left:(i*17%100)+'%',animationDelay:-i*1.7+'s'}}/>)}</div>
     <section className="content">
+      <div className="vessel"><Submarine/>{screen !== 'home' && <div className="gauge" aria-live="polite">{total} m</div>}</div>
       {screen === 'home' && <div className="home">
         <header><h1>Mac<span>Krillion</span></h1>
         <div className="edition">✦ &nbsp; McMaster University &nbsp; ✦</div></header>
         <div className="menu">
-        <button className="primary" onClick={start}><span aria-hidden="true">▶</span> Start practice round</button>
+        <button className="primary" onClick={start}><span aria-hidden="true">▶</span> Start dive</button>
         <details><summary>How to play</summary>
-          <p>Find the rarest correct answer to five questions about Mac. You get 25 seconds per question. Enter one answer or skip. Each accepted answer earns up to 100 points.</p>
-          <p>For example, if asked for a campus building, Hamilton Hall earns 80 points and MUSC earns 15. This practice round uses a limited answer list and sample scores.</p>
+          <p>Find the rarest correct answer to seven questions about Mac. You get 25 seconds per question. Enter one answer or skip. Rarer answers take you deeper, up to 100 metres per answer. A miss leaves you at the same depth.</p>
+          <p>For example, if asked for a campus building, Hamilton Hall takes you down 80 m and MUSC takes you down 15 m. This practice round uses a limited answer list and sample scores.</p>
         </details></div>
       </div>}
       {(screen === 'play' || screen === 'review') && <div className="game">
-        <div className="game-meta"><span>QUESTION {index + 1} / {challenge.questions.length}</span><strong>{total} pts</strong></div>
+        <div className="game-meta"><span>PROMPT {index + 1} / {challenge.questions.length}</span><strong>{total>=400?'Midnight zone':total>=150?'Twilight zone':'Sunlit zone'}</strong></div>
         <div className="segments" aria-hidden="true">{challenge.questions.map((q, i) => <div key={q.id} className={i < results.length ? results[i]?.valid ? 'correct' : 'missed' : i === index ? 'active' : ''}/>)}</div>
         <div className="question-top"><span className="category">{question.category}</span>{screen === 'play' && <span className={'timer ' + (remaining <= 5 ? 'urgent' : '')}>{remaining}s</span>}</div>
         {screen === 'play' && <progress aria-label="Time remaining" value={remaining} max={challenge.secondsPerQuestion}/>}
@@ -76,20 +80,20 @@ export default function App() {
           <button className="secondary" type="button" onClick={() => submit('')}>Skip question</button>
         </form> : <div className="answer-feedback" aria-live="polite">
           <div className={'feedback ' + (last?.valid ? 'good' : 'bad')}>
-            <strong>{last?.valid ? (last.points >= 80 ? 'Rare find! +' : last.points >= 45 ? 'Uncommon! +' : 'Common answer • +') + last.points + ' pts' : last?.answer ? 'Not in our sample answer list' : 'Question skipped or timed out'}</strong>
+            <strong>{last?.valid ? (last.points >= 80 ? 'Rare find! +' : last.points >= 45 ? 'Uncommon! +' : 'Common answer • +') + last.points + ' m' : last?.answer ? 'Not in our sample answer list' : 'Question skipped or timed out'}</strong>
             <p>{last?.canonical ?? (last?.answer || 'No answer submitted.')}</p>
           </div>
-          <button className="primary" onClick={() => index < challenge.questions.length - 1 ? startQuestion(index + 1) : setScreen('results')}>{index < challenge.questions.length - 1 ? 'Next question' : 'See results'} <span>→</span></button>
+          <button className="primary" onClick={() => index < challenge.questions.length - 1 ? startQuestion(index + 1) : setScreen('results')}>{index < challenge.questions.length - 1 ? 'Continue dive' : 'View dive log'} <span>→</span></button>
         </div>}
       </div>}
       {screen === 'results' && <div className="results">
-        <div className="eyebrow">ROUND COMPLETE</div><h2>Your Mac score</h2>
-        <div className="score">{total}<span> / 500</span></div>
+        <div className="eyebrow">DIVE COMPLETE</div><h2>Final depth</h2>
+        <div className="score">{total}<span> m</span></div>
         <p>{results.filter(r => r.valid).length} of {challenge.questions.length} accepted answers</p>
         <div className="result-list">{results.map((r, i) => <div key={r.questionId}><span className={'result-icon ' + (r.valid ? 'good' : '')}>{r.valid ? '✓' : '×'}</span><div><strong>{challenge.questions[i].category}</strong><small>{r.canonical || r.answer || 'Skipped'}</small></div><b>+{r.points}</b></div>)}</div>
         <button className="primary" onClick={share}>Copy results <span>↗</span></button>
         {feedback && <p className="footnote" role="status">{feedback}</p>}
-        <button className="secondary" onClick={start}>Play again</button>
+        <button className="secondary" onClick={start}>Dive again</button>
       </div>}
     </section>
     <footer>An unofficial McMaster student game</footer>
@@ -189,46 +193,58 @@ function Campus() {
         for(let d=118;d<w/2+60;d+=39)tree(mid+side*d,122+rand(20),28+rand(15),rand(2)?gold:red)
         for(let d=87;d<w/2+40;d+=21)tree(mid+side*d,163,13,red)
       }
-      box(0,172,w,68,'#48213b')
-      for(let i=0;i<w*2;i++)box(rand(w),169+rand(12),rand(5)+1,2,red[rand(4)])
-      box(0,182,w,5,'#faac65');box(0,187,w,3,'#ae5051')
-      for(let y=190;y<240;y+=7)for(let x=-rand(18);x<w;x+=19)
-        box(x,y,18,6,['#74304b','#84374c','#6f3048'][rand(3)])
-      const shade=c.createLinearGradient(0,187,0,240)
-      shade.addColorStop(0,'#311a3500');shade.addColorStop(1,'#24162e')
-      c.fillStyle=shade;c.fillRect(0,187,w,53)
-      // Original scarf-wearing campus squirrel sprite.
-      const sprite=[
-        '     ######        ##       ##',
-        '   ##oooooo##     #oo#     #oo#',
-        '  #oyyyyyoooo#    #opoh####hop#',
-        ' #oyooooooooh#    #hoooooooooh#',
-        ' #yoo#####ooh#   #oyyoooooooooh#',
-        '#yooh#   #ohh#  #oyooooooooooooh#',
-        '#yooh#  #ohh#   #ooo##oooooo##oh#',
-        '#oooh#   ###    #ooow#oooooow#oh#',
-        '#ooohh#         #ooo##occcco##oh#',
-        ' #ooohh##       #oocccc##cccccoh#',
-        ' #oooohhh###     #occccccccccoh#',
-        '  #ooooohhhh######hccccccccchh#',
-        '  #oooooohhhhh#rrr###########r#',
-        '   #ooooohhh##rrryyrrrrryyrrr#',
-        '    #oooohh#rrr##############',
-        '     #oooh#yy#hoohccccccchooh#',
-        '      #hhh#rr#hoohccccccchooh#',
-        '       ###rrr#hhhcccccccccchh#',
-        '         ####hoohcccccccccchoh#',
-        '            #hhhhcccccccccchhh#',
-        '            #hoohhccccccchhooh#',
-        '            ###################']
-      const palette:Record<string,string>={'#':'#21152c',o:'#cf6033',y:'#ffbf4c',h:'#8c392e',p:'#ffad86',c:'#ffdda1',r:'#a5093d',w:'#fff'}
-      sprite.forEach((row,j)=>[...row].forEach((s,i)=>{
-        if(palette[s])box(mid-44+i*2,140+j*2,2,2,palette[s])
-      }))
+      const water=c.createLinearGradient(0,172,0,240)
+      water.addColorStop(0,'#51cdc9')
+      water.addColorStop(1,'#0c627e')
+      c.fillStyle=water
+      c.fillRect(0,172,w,68)
+      for(let x=0;x<w;x+=3){
+        const y=172+Math.round(1.2*Math.sin(x/6))
+        box(x,y,3,2,'#baffea')
+        box(x,y+2,3,1,'#428a9b')
+      }
+      for(let i=0;i<w/2;i++)box(rand(w),176+rand(63),rand(14)+1,1,'#d4fff945')
     }
     const observer=new ResizeObserver(paint)
     observer.observe(canvas)
     return ()=>observer.disconnect()
   },[])
   return <canvas ref={ref} aria-hidden="true"/>
+}
+
+function Submarine() {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(()=>{
+    const c=ref.current!.getContext('2d')!
+    const ink='#201930', wine='#892044', gold='#ffba39'
+    function rect(x:number,y:number,w:number,h:number,color:string){
+      c.fillStyle=color
+      c.fillRect(x,y,w,h)
+    }
+    function oval(x:number,y:number,a:number,b:number,color:string){
+      for(let j=-b;j<=b;j++){
+        const r=Math.round(a*Math.sqrt(1-j*j/(b*b)))
+        rect(x-r,y+j,r*2+1,1,color)
+      }
+    }
+    rect(34,5,6,15,ink);rect(34,3,13,6,ink);rect(36,5,9,2,gold)
+    rect(36,7,2,10,'#cc8847')
+    rect(2,31,15,7,ink)
+    for(const y of [26,42]){oval(4,y,3,7,ink);oval(4,y,1,5,gold)}
+    oval(40,33,31,18,ink);oval(40,33,29,16,wine)
+    oval(39,30,27,12,'#c33c51')
+    rect(13,32,55,4,ink);rect(13,33,55,2,gold)
+    rect(22,19,19,2,'#ff9273')
+    for(const x of [21,33]){
+      oval(x,28,5,5,ink);oval(x,28,3,3,'#4796aa');rect(x-2,26,3,2,'#b4fff9')
+    }
+    oval(58,31,17,17,ink);oval(58,31,15,15,gold);oval(58,31,13,13,ink)
+    oval(58,31,11,11,'#175777');oval(58,29,10,9,'#28849b')
+    rect(51,24,3,2,'#d4ffff');rect(54,22,5,2,'#d4ffff')
+    const m=['1100011','1110111','1011101','1001001','1000001','1000001']
+    m.forEach((row,y)=>[...row].forEach((v,x)=>{if(v==='1')rect(52+x*2,27+y*2,2,2,'#fff0ad')}))
+    rect(73,30,5,7,ink);rect(75,31,3,5,'#fff7b9')
+    rect(20,49,40,3,ink);rect(22,49,36,1,gold)
+  },[])
+  return <div className="sub"><canvas width="80" height="56" ref={ref} aria-hidden="true"/></div>
 }
