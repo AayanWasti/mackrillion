@@ -147,25 +147,33 @@ export function landmarks(
   }
   // University Hall. Gabled west wing, stepped buttresses and two-storey oriel.
   c.save()
-  c.translate(left, 0)
-  wall(-147, 112, 148, 54)
+  c.translate(right, 0)
+  // The west wing reaches the middle of the scene, even on narrow phones.
+  wall(-spread, 112, spread + 1, 54)
+  wall(23, 121, 76, 45)
+  ledge(23, 120, 76, cap)
+  for (const x of [36, 57, 78]) {
+    windows(x, 128, 3, 11)
+    windows(x, 146, 3, 11)
+  }
   for (let j = 0; j < 16; j++)
     box(
-      -128 - j,
+      -spread,
       96 + j,
-      112 + j,
+      spread - 16,
       1,
       snow && j < 4 ? cap : ['#445062', '#536173', '#637382'][j % 3],
     )
-  ledge(-144, 112, 126, cap)
-  for (const x of [-129, -96, -57]) {
+  ledge(-spread, 112, spread - 18, cap)
+  for (const x of [-85, -57]) {
+    if (x - 12 < -spread) continue
     peak(x, 91, 12)
     wall(x - 11, 104, 23, 11)
     windows(x - 6, 105, 3, 7)
     windows(x - 8, 122, 4, 14, true)
     if (x !== -57) windows(x - 8, 144, 4, 12)
   }
-  arch(-57, 164, 10)
+  if (spread >= 69) arch(-57, 164, 10)
   wall(-25, 82, 51, 84)
   for (let j = -18; j < 20; j += 8) {
     wall(j, 77, 5, 6)
@@ -197,18 +205,18 @@ export function landmarks(
 
   // Hamilton Hall. Low parapet, tall tracery, side bay and raised entrance.
   c.save()
-  c.translate(right, 0)
-  const wing = Math.min(78, spread - 6)
-  box(-wing, 153, wing + 118, 15, snow ? '#b3cbdd' : '#66904c')
-  wall(-wing, 101, wing + 118, 56)
-  for (let j = -wing; j < 114; j += 17) {
+  c.translate(left, 0)
+  const wing = 105
+  box(-wing, 153, wing + spread, 15, snow ? '#b3cbdd' : '#66904c')
+  wall(-wing, 101, wing + spread, 56)
+  for (let j = -wing; j + 15 <= spread; j += 17) {
     box(j, 98, 15, 4, joint)
     box(j, 98, 15, 1, cap)
     box(j + 14, 99, 1, 4, shade)
   }
-  ledge(-wing, 113, 116 + wing, edge)
-  for (const x of [-65, -44, -23, 0, 25, 48, 70, 94]) {
-    if (x - 10 < -wing) continue
+  ledge(-wing, 113, spread + wing, edge)
+  for (const x of [-88, -65, -44, -23, 0, 25, 48, 70, 90]) {
+    if (x + 9 > spread) continue
     windows(x - 4, 103, 2, 7)
     if (x === 25) {
       box(x - 8, 116, 19, 23, shade)
@@ -228,6 +236,7 @@ export function landmarks(
     }
   }
   for (const x of [13, 38]) {
+    if (x + 4 > spread) continue
     wall(x, 98, 4, 57)
     ledge(x - 1, 97, 6, cap)
   }
@@ -248,6 +257,7 @@ export function landmarks(
   // Ivy climbing the masonry.
   if (!snow)
     for (const x of [-14, 17, 36, 60]) {
+      if (x + 6 > spread) continue
       for (let j = 0; j < 22; j++) {
         const width = 10 - Math.floor(j / 3)
         box(
@@ -269,7 +279,7 @@ export function landmarks(
     box(x - 5, 159, 10, 1, trim)
     box(x - 8, 154, 17, 1, cap)
   }
-  for (const x of [left + 34, right - 38]) {
+  for (const x of [left + 48, right + 35]) {
     if (Math.abs(x - mid) < 26) continue
     box(x, 127, 1, 41, ink)
     box(x - 5, 127, 6, 2, ink)
