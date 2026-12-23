@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { checkAnswer, getChallenge, type AnswerResult } from './game'
 
-type Screen = 'home' | 'play' | 'review' | 'results'
+type Screen = 'home' | 'dive' | 'play' | 'review' | 'results'
 const challenge = getChallenge()
 export default function App() {
   const [screen, setScreen] = useState<Screen>('home')
@@ -16,17 +16,41 @@ export default function App() {
   const question = challenge.questions[index]
   const total = results.reduce((sum, item) => sum + item.points, 0)
   const last = results.at(-1)
+  const [depth, setDepth] = useState(0)
+  const diving = screen === 'dive'
+  const gain = (last?.points ?? 0) * 10
+  const duration = 1250 + gain * .6
+  useEffect(() => {
+    if (!diving) return
+    window.scrollTo(0,0)
+    const finish = () => { setDepth(total*10); setScreen('review') }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      finish()
+      return
+    }
+    const then = performance.now()
+    let frame: number
+    function tick(now: number) {
+      const t = Math.min(1, Math.max(0,(now-then)/duration))
+      if(t === 1) { finish(); return }
+      setDepth(total*10 - Math.round(gain*(1-t*t*(3-2*t))))
+      frame=requestAnimationFrame(tick)
+    }
+    frame=requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  },[diving, duration, gain, total])
   const startQuestion = (next: number) => {
     locked.current = false
     deadline.current = Date.now() + challenge.secondsPerQuestion * 1000
     setIndex(next); setAnswer(''); setRemaining(challenge.secondsPerQuestion); setScreen('play')
   }
-  const start = () => { setResults([]); setFeedback(''); startQuestion(0) }
+  const start = () => { setDepth(0); setResults([]); setFeedback(''); startQuestion(0) }
   const submit = (value: string) => {
     if (locked.current) return
     locked.current = true
-    setResults(old => [...old, checkAnswer(question.id, Date.now() >= deadline.current ? '' : value)])
-    setScreen('review')
+    const result = checkAnswer(question.id, Date.now() >= deadline.current ? '' : value)
+    setResults(old => [...old, result])
+    setScreen(result.points > 0 ? 'dive' : 'review')
   }
   useEffect(() => {
     if (screen !== 'play') return
@@ -44,32 +68,33 @@ export default function App() {
   }, [screen, question.id])
   const share = async () => {
     const message = 'MacKrillion • Practice dive\\n' +
-      results.map(r => r.valid ? '🟩' : '⬜').join('') + ' ' + total + ' m\\n' +
+      results.map(r => r.valid ? '🟩' : '⬜').join('') + ' ' + total*10 + ' m\\n' +
       'How deep can you dive?'
     try {
       await navigator.clipboard.writeText(message.replaceAll('\\n', '\n'))
       setFeedback('Results copied!')
     } catch { setFeedback('Clipboard unavailable. Your score is ' + total + ' points.') }
   }
-  return <main className={'page mode-'+screen} style={{'--dive': total/700} as React.CSSProperties}>
+  return <main className={'page mode-'+screen} style={{'--dive': depth/7000, '--time': duration+'ms', '--travel': (31+gain*.023)+'svh'} as React.CSSProperties}>
     <div className="scene"><div className="shore"><Campus/></div>
       <div className="rays"/>
       <div className="shoal">{Array.from({length:35},(_,i)=><b key={i} style={{left:(i*37%98)+'%',top:(i*17%100)+'%'}}/>)}</div>
       {Array.from({length:12},(_,i)=><i key={i} style={{left:(i*17%100)+'%',animationDelay:-i*1.7+'s'}}/>)}</div>
     <section className="content">
-      <div className="vessel"><Submarine/>{screen !== 'home' && <div className="gauge" aria-live="polite">{total} m</div>}</div>
+      <div className="vessel"><Submarine/>{screen !== 'home' && <div className="gauge">{depth.toLocaleString("en-CA")} m</div>}</div>
+      {diving && <div className="descent" role="status"><span>{last?.canonical}</span>+{gain.toLocaleString('en-CA')} m</div>}
       {screen === 'home' && <div className="home">
         <header><h1>Mac<span>Krillion</span></h1>
         <div className="edition">✦ &nbsp; McMaster University &nbsp; ✦</div></header>
         <div className="menu">
         <button className="primary" onClick={start}><span aria-hidden="true">▶</span> Start dive</button>
         <details><summary>How to play</summary>
-          <p>Find the rarest correct answer to seven questions about Mac. You get 25 seconds per question. Enter one answer or skip. Rarer answers take you deeper, up to 100 metres per answer. A miss leaves you at the same depth.</p>
-          <p>For example, if asked for a campus building, Hamilton Hall takes you down 80 m and MUSC takes you down 15 m. This practice round uses a limited answer list and sample scores.</p>
+          <p>Find the rarest correct answer to seven questions about Mac. You get 25 seconds per question. Enter one answer or skip. Rarer answers take you deeper, up to 1,000 metres per answer. Each point adds 10 metres. Take your time within the limit, since speed gives no bonus. A miss leaves you at the same depth.</p>
+          <p>For example, if asked for a campus building, Hamilton Hall takes you down 800 m and MUSC takes you down 150 m. This practice round uses a limited answer list and sample scores.</p>
         </details></div>
       </div>}
       {(screen === 'play' || screen === 'review') && <div className="game">
-        <div className="game-meta"><span>PROMPT {index + 1} / {challenge.questions.length}</span><strong>{total>=400?'Midnight zone':total>=150?'Twilight zone':'Sunlit zone'}</strong></div>
+        <div className="game-meta"><span>PROMPT {index + 1} / {challenge.questions.length}</span><strong>{depth>=6000?'Trench':depth>=4000?'Abyss':depth>=1000?'Midnight zone':depth>=200?'Twilight zone':'Sunlit zone'}</strong></div>
         <div className="segments" aria-hidden="true">{challenge.questions.map((q, i) => <div key={q.id} className={i < results.length ? results[i]?.valid ? 'correct' : 'missed' : i === index ? 'active' : ''}/>)}</div>
         <div className="question-top"><span className="category">{question.category}</span>{screen === 'play' && <span className={'timer ' + (remaining <= 5 ? 'urgent' : '')}>{remaining}s</span>}</div>
         {screen === 'play' && <progress aria-label="Time remaining" value={remaining} max={challenge.secondsPerQuestion}/>}
@@ -80,7 +105,7 @@ export default function App() {
           <button className="secondary" type="button" onClick={() => submit('')}>Skip question</button>
         </form> : <div className="answer-feedback" aria-live="polite">
           <div className={'feedback ' + (last?.valid ? 'good' : 'bad')}>
-            <strong>{last?.valid ? (last.points >= 80 ? 'Rare find! +' : last.points >= 45 ? 'Uncommon! +' : 'Common answer • +') + last.points + ' m' : last?.answer ? 'Not in our sample answer list' : 'Question skipped or timed out'}</strong>
+            <strong>{last?.valid ? (last.points >= 80 ? 'Rare find! +' : last.points >= 45 ? 'Uncommon! +' : 'Common answer • +') + gain + ' m · ' + last.points + ' pts' : last?.answer ? 'Not in our sample answer list' : 'Question skipped or timed out'}</strong>
             <p>{last?.canonical ?? (last?.answer || 'No answer submitted.')}</p>
           </div>
           <button className="primary" onClick={() => index < challenge.questions.length - 1 ? startQuestion(index + 1) : setScreen('results')}>{index < challenge.questions.length - 1 ? 'Continue dive' : 'View dive log'} <span>→</span></button>
@@ -88,9 +113,9 @@ export default function App() {
       </div>}
       {screen === 'results' && <div className="results">
         <div className="eyebrow">DIVE COMPLETE</div><h2>Final depth</h2>
-        <div className="score">{total}<span> m</span></div>
-        <p>{results.filter(r => r.valid).length} of {challenge.questions.length} accepted answers</p>
-        <div className="result-list">{results.map((r, i) => <div key={r.questionId}><span className={'result-icon ' + (r.valid ? 'good' : '')}>{r.valid ? '✓' : '×'}</span><div><strong>{challenge.questions[i].category}</strong><small>{r.canonical || r.answer || 'Skipped'}</small></div><b>+{r.points}</b></div>)}</div>
+        <div className="score">{depth.toLocaleString("en-CA")}<span> m</span></div>
+        <p>{total} / 700 pts · {results.filter(r => r.valid).length} of {challenge.questions.length} accepted answers</p>
+        <div className="result-list">{results.map((r, i) => <div key={r.questionId}><span className={'result-icon ' + (r.valid ? 'good' : '')}>{r.valid ? '✓' : '×'}</span><div><strong>{challenge.questions[i].category}</strong><small>{r.canonical || r.answer || 'Skipped'}</small></div><b>+{r.points*10} m</b></div>)}</div>
         <button className="primary" onClick={share}>Copy results <span>↗</span></button>
         {feedback && <p className="footnote" role="status">{feedback}</p>}
         <button className="secondary" onClick={start}>Dive again</button>
@@ -241,10 +266,33 @@ function Submarine() {
     oval(58,31,17,17,ink);oval(58,31,15,15,gold);oval(58,31,13,13,ink)
     oval(58,31,11,11,'#175777');oval(58,29,10,9,'#28849b')
     rect(51,24,3,2,'#d4ffff');rect(54,22,5,2,'#d4ffff')
-    const m=['1100011','1110111','1011101','1001001','1000001','1000001']
-    m.forEach((row,y)=>[...row].forEach((v,x)=>{if(v==='1')rect(52+x*2,27+y*2,2,2,'#fff0ad')}))
+    // Original pilot with burgundy flight goggles and a hooked gold beak.
+    const pilot = [
+      '      kkkkkk',
+      '    kkwwwwwwkk',
+      '   kwwwwwwwwwwk',
+      '  kwwwwwwwwwwwwk',
+      ' kkkkkkkkkkkkkkkk',
+      ' krrrkkkkkkkkkrrk',
+      'krrrkdlllddllldkrk',
+      'krrkdlwwddldwwddkk',
+      'krrkddddddddddddkk',
+      ' krrkkkkkkkyyyyyykk',
+      ' kwwwwwwwkyyyyyyyyyk',
+      '  kswwwwwkggggkkkyyk',
+      '  ksswwwwwkkkkwkkgk',
+      ' kwwsswwwwwwwwsk k',
+      '  kwwwsswwwwwsk',
+      '   krrwwsswwwk',
+      '    krrrrrrrk',
+      '     kkyyykk'
+    ]
+    const colors:Record<string,string>={k:ink,r:'#b32147',w:'#fffae1',s:'#c1bdcb',d:'#244464',l:'#70e3f5',y:'#ffcd42',g:'#ed8327'}
+    pilot.forEach((line,j)=>[...line].forEach((v,i)=>{
+      if(colors[v])rect(49+i,23+j,1,1,colors[v])
+    }))
     rect(73,30,5,7,ink);rect(75,31,3,5,'#fff7b9')
     rect(20,49,40,3,ink);rect(22,49,36,1,gold)
   },[])
-  return <div className="sub"><canvas width="80" height="56" ref={ref} aria-hidden="true"/></div>
+  return <div className="sub"><div className="wake"/><canvas width="80" height="56" ref={ref} aria-hidden="true"/></div>
 }
