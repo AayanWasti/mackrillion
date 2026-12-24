@@ -1,3 +1,4 @@
+import { cue, unlockSound, isMuted, setMuted } from './sound'
 import { landmarks } from './landmarks'
 import { precipitation, sceneAt, watchCampus } from './weather'
 import { practice, type PracticeLog } from './practice'
@@ -31,8 +32,14 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('home')
   const [index, setIndex] = useState(0)
   const [answer, setAnswer] = useState('')
+  const [silent, silence] = useState(isMuted)
+  const epoch = useRef(0)
   const guest = useRef<ReturnType<typeof practice> | null>(null)
   function startGuest() {
+    // A pending ranked connection must never interrupt a local game.
+    epoch.current++
+    pending.current = false
+    setBusy(false)
     guest.current = practice()
     open(null)
     fail('')
@@ -76,16 +83,20 @@ export default function App() {
   }
   async function run(task: () => Promise<void>) {
     if (pending.current) return
+    const request = epoch.current
     pending.current = true
     setBusy(true)
     fail('')
     try {
       await task()
     } catch (e) {
-      fail((e as Error).message || 'Connection lost.')
+      if (request === epoch.current)
+        fail((e as Error).message || 'Connection lost.')
     } finally {
-      pending.current = false
-      setBusy(false)
+      if (request === epoch.current) {
+        pending.current = false
+        setBusy(false)
+      }
     }
   }
   async function finish(d: Day) {
@@ -138,17 +149,26 @@ export default function App() {
     setScreen('play')
   }
   function boot() {
+    const request = epoch.current
     run(async () => {
       await read(api.initializePlayer())
+      if (request !== epoch.current) return
       const p = await read(api.getProfile())
       const d = await read(api.getDailyStatus())
+      if (request !== epoch.current) return
+      if (p && !d.completed && d.dive_id) {
+        const active = await read(api.startDailyDive())
+        if (request !== epoch.current) return
+        setProfile(p)
+        sync(active)
+        return resume(active)
+      }
       setProfile(p)
       sync(d)
       setLog(undefined)
       setAnswer('')
       setWrong(false)
-      if (p && !d.completed && d.dive_id)
-        return resume(await read(api.startDailyDive()))
+      setIndex(0)
       setDepth(0)
       setScreen('home')
     })
@@ -198,6 +218,7 @@ export default function App() {
           await new Promise((done) => setTimeout(done, 500))
           return
         }
+        cue('miss')
         setWrong(true)
         const field = input.current
         field?.focus({ preventScroll: true })
@@ -213,11 +234,17 @@ export default function App() {
         }
         return
       }
+      cue(d.questions[index].result ? 'ping' : 'miss')
       input.current?.blur()
       setWrong(false)
       setScreen('out')
     })
   }
+  useEffect(() => {
+    if (screen === 'intro') cue('ping')
+    if (screen === 'dive' && gain > 0) cue('dive')
+    if (screen === 'results') cue('finish')
+  }, [screen, gain])
   // Keep the same camera and pilot mounted for the entire dive.
   useEffect(() => {
     const reduced = window.matchMedia(
@@ -306,6 +333,8 @@ export default function App() {
   }, [screen, question, error])
   return (
     <main
+      onPointerDownCapture={unlockSound}
+      onKeyDownCapture={unlockSound}
       className={
         'page mode-' +
         screen +
@@ -346,6 +375,33 @@ export default function App() {
           />
         ))}
       </div>
+      <button
+        type="button"
+        className="sound-switch"
+        aria-label="Sound effects"
+        aria-pressed={!silent}
+        title={silent ? 'Enable sound effects' : 'Mute sound effects'}
+        onClick={() => {
+          setMuted(!silent)
+          silence(!silent)
+        }}
+      >
+        <svg
+          width="21"
+          height="21"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          fill="currentColor"
+        >
+          <path d="M2 9h4l6-5v16l-6-5H2z" />
+          <path
+            d={silent ? 'M16 9l6 6m0-6-6 6' : 'M15 8q4 4 0 8m3-11q7 7 0 14'}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          />
+        </svg>
+      </button>
       <section className="content">
         <div className="vessel">
           <Submarine />
@@ -383,6 +439,14 @@ export default function App() {
                   : day?.completed
                     ? 'View today’s results'
                     : 'Start dive'}
+              </button>
+              <button
+                className="guest-dive"
+                onClick={startGuest}
+                disabled={screen !== 'home' || (busy && !!day)}
+                title="Unranked practice"
+              >
+                Play as guest
               </button>
               {day?.completed && <Countdown end={reset} />}
               <nav>
@@ -559,12 +623,13 @@ export default function App() {
         {panel === 'rules' && (
           <Modal title="How to play" close={() => open(null)}>
             <p>
-              One ranked dive per day. Answer seven questions, each with 25
-              seconds. Rarer answers take you deeper.
+              Play as guest for unranked practice or take one ranked dive per
+              day. Answer seven questions, each with 25 seconds. Rarer answers
+              take you deeper.
             </p>
             <p>
-              Retry until time runs out. A timeout adds no depth. Your dive
-              resumes in this browser. New questions arrive at midnight in
+              Retry until time runs out. A timeout adds no depth. Your ranked
+              dive resumes in this browser. New questions arrive at midnight in
               Toronto.
             </p>
           </Modal>

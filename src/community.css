@@ -662,3 +662,45 @@ dialog.leaderboard[open] {
 @container (max-width: 540px) {
   .weather-credit { top: 4px; left: 5px; right: auto; bottom: auto; }
 }
+
+/* Keep the two ways to play together, including on short screens. */
+.menu {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 0 12px;
+  align-items: stretch;
+}
+.menu > .primary { width:100%; font-size:clamp(21px, 3.6cqh, 34px); padding-inline:4px }
+.menu > nav, .menu > .countdown {grid-column:1/-1; grid-row:auto}
+.guest-dive {
+  font:clamp(20px,3.2cqh,29px)/1 Jersey,monospace;
+  color:#dbffef;
+  background:#083349;
+  border:2px solid #7bddda;
+  box-shadow:0 0 0 3px #071b31,inset 0 -5px #061e34,0 7px #051429;
+  padding:6px;
+}
+.guest-dive:hover,.sound-switch:hover{background:#105269}
+.sound-switch {
+  z-index:3;
+  position:absolute;right:6px;top:5px;
+  width:36px;height:34px;
+  display:grid;place-items:center;
+  color:#ffda89;background:#061f35ed;border:1px solid #75c6c8;border-radius:4px;
+  padding:0;
+}
+.sound-switch[aria-pressed=false]{color:#a4ccda}
+.demo {right:48px}
+@container (max-height:500px) and (min-width:531px) {
+  .menu {grid-template-columns:1fr .9fr 2fr;gap:5px 10px}
+  .menu > nav{grid-column:3;grid-row:1}
+  .menu > .primary,.menu > .guest-dive{font-size:17px}
+}
+@container (max-width:380px) or (max-height:500px) {
+  .menu > .primary,.menu > .guest-dive{font-size:18px}
+  .menu > .countdown{margin-top:8px}
+}
+@container (max-width:540px) {
+  .sound-switch {width:30px;height:29px;right:4px;top:3px}
+  .demo {right:38px}
+}
