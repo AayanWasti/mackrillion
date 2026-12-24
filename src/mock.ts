@@ -8,8 +8,8 @@ import {
   type History,
   type Row,
 } from './api'
-import { getChallenge, checkAnswer } from './game'
-const key = 'mac.dev.v2'
+import { getChallenge, checkAnswer } from './game.ts'
+const key = 'mac.dev.v3'
 type State = {
   id: string
   profile: Profile | null
@@ -49,7 +49,7 @@ function state(): State {
       next_challenge_at: midnight(),
       total_depth: 0,
       completed: false,
-      questions: getChallenge().questions.map((q) => ({
+      questions: getChallenge(date()).questions.map((q) => ({
         ...q,
         status: 'ready',
         ends_at: null,
@@ -127,15 +127,10 @@ function day(action = 'status', id?: string, index?: number, answer?: string) {
     if (Date.parse(q.ends_at!) <= Date.now()) q.status = 'timed_out'
     else if (answer && index === d.questions.indexOf(q)) {
       const r = checkAnswer(q.id, answer)
-      if (r.valid) {
+      if (r) {
         q.status = 'answered'
-        q.result = {
-          answer: r.canonical!,
-          tier:
-            r.points >= 80 ? 'Rare' : r.points >= 45 ? 'Uncommon' : 'Common',
-          depth: r.points * 10,
-        }
-        d.total_depth += q.result.depth
+        q.result = r
+        d.total_depth += r.depth
       }
     }
   }

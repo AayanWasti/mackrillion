@@ -1,88 +1,432 @@
-export type Question = { id: string; category: string; prompt: string }
-export type Challenge = { id: string; questions: Question[]; secondsPerQuestion: number }
-export type AnswerResult = { questionId: string; answer: string; valid: boolean; canonical: string | null; points: number }
-type Entry = { name: string; aliases: string[]; points: number }
-const entry = (name: string, points: number, ...aliases: string[]): Entry => ({ name, aliases, points })
-
-// Prototype data only; do not ship this answer key to browsers in the live game.
-const fixtures: { question: Question; answers: Entry[] }[] = [
-  { question: { id: 'buildings', category: 'Around campus', prompt: 'Name a building on McMaster’s campus.' }, answers: [
-    entry('McMaster University Student Centre', 15, 'MUSC', 'Student Centre','Student Center','McMaster University Student Center'),
-    entry('Mills Memorial Library', 20, 'Mills', 'Mills Library'),
-    entry('Burke Science Building', 60, 'BSB'), entry('University Hall', 45, 'UH'),
-    entry('Hamilton Hall', 80, 'HH'), entry('McMaster Museum of Art', 85, 'MMA'),
-    entry('L.R. Wilson Hall', 45, 'LRW','Wilson Hall','LR Wilson'), entry('Togo Salmon Hall',65,'TSH','Togo Salmon'),
-    entry('Kenneth Taylor Hall',65,'KTH','Kenneth Taylor'), entry('Chester New Hall',65,'CNH','Chester New'),
-    entry('DeGroote School of Business', 50,'DSB','DeGroote'), 
-    entry('Information Technology Building',70,'ITB'), entry('Engineering Technology Building',65,'ETB'),
-    entry('McMaster Children’s Hospital',45,'MCH','hospital'), entry('Health Sciences Centre',45,'HSC','Health Sciences Center'),
-    entry('Ron Joyce Stadium',65,'RJS'),entry('Ivor Wynne Centre',70,'IWC'),
-    entry('Gilmour Hall',45,'GH','Gilmour'),entry('Edwards Hall',80,'Edwards'),
-    entry('Psychology Building',70,'PC','Psych Building'),
-    entry('Arthur Bourns Building',65,'ABB'),entry('Nuclear Research Building',90,'NRB'),
-    entry('Institute for Applied Health Sciences',75,'IAHS'),
-    entry('Alumni Memorial Hall', 100, 'Alumni Hall'), entry('John Hodgins Engineering Building', 55, 'JHE'),
-    entry('David Braley Athletic Centre', 50, 'DBAC'), entry('Thode Library', 40, 'Thode','H G Thode Library','Thode Library of Science and Engineering')
-  ] },
-  { question: { id: 'libraries', category: 'Study spots', prompt: 'Name a McMaster library.' }, answers: [
-    entry('Mills Memorial Library', 15, 'Mills', 'Mills Library'),
-    entry('Thode Library', 35, 'Thode','H G Thode Library','Thode Library of Science and Engineering'), entry('Innis Library', 100, 'Innis'),
-    entry('Health Sciences Library', 70, 'HSL', 'Health Sci Library','Health Science Library','Health Sciences','Health Sci')
-  ] },
-  { question: { id: 'food', category: 'Lunch break', prompt: 'Name a food spot or café on Mac’s main campus.' }, answers: [
-    entry('Tim Hortons',15,'Tims','Timmy’s','Tim Hortons Coffee','Tim Horton','Timmies'),
-    entry('Starbucks',20,'Starbs'),entry('Centro',25,'Centro at Commons','Commons'),
-    entry('La Piazza',35,'Piazza','MUSC food court'),entry('Bistro',35,'Bistro at Keyes','Bistro at Mary Keyes'),
-    entry('Bistro 2 Go',65,'Bistro to Go'),entry('The Phoenix',45,'Phoenix','Phoenix Bar and Grill','The Phoenix Bar and Grill'),
-    entry('1280',55,'Twelve Eighty','1280 bar and grill','TwelvEighty'),entry('Second Cup',55,'Second Cup Cafe'),
-    entry('The Reactor Café',100,'Reactor','Reactor Cafe','The Reactor'),entry('IAHS Café',85,'IAHS'),
-    entry('Caffeine the Elements',85,'Caffeine','Caffeine the Element'),entry('Pizza Pizza',60),
-    entry('Willy Dog',45,'Willy Dogs','Willy’s Dog','Willie Dog'),entry('The Grind',55,'Grind'),
-    entry('Chopped Leaf',65,'The Chopped Leaf'),entry('Booster Juice',45),entry('Subway',40),
-    entry('Union Market',55),entry('The Arch',80,'Arch'),entry('Bridges',75,'Bridges Cafe'),
-    entry('East Meets West',70),entry('Teriyaki Experience',75)
-  ] },
-  { question: { id: 'residences', category: 'Campus life', prompt: 'Name a McMaster student residence.' }, answers: [
-    entry('Edwards Hall',70,'Edwards'),entry('Moulton Hall',65,'Moulton'),entry('Wallingford Hall',80,'Wallingford'),entry('Brandon Hall', 30, 'Brandon'), entry('Bates Residence', 65, 'Bates'),
-    entry('Hedden Hall', 55, 'Hedden'), entry('McKay Hall', 45, 'McKay'),
-    entry('Matthews Hall', 70, 'Matthews'), entry('Whidden Hall', 80, 'Whidden'),
-    entry('Woodstock Hall', 100, 'Woodstock'), entry('Les Prince Hall', 60, 'Les Prince'),
-    entry('Mary E. Keyes Residence', 70, 'Mary Keyes', 'Keyes', 'Mary E Keyes'),
-    entry('Peter George Centre for Living and Learning', 25, 'PGCLL', 'Peter George','PG','PG CLL')
-  ] },
-  { question: { id: 'sports', category: 'Game day', prompt: 'Name a sport played by a McMaster team or competitive club.' }, answers: [
-    entry('Football',15,'Canadian football'),entry('Basketball',20,'bball'),entry('Soccer',25),entry('Volleyball',30),
-    entry('Rugby',35,'Rugby sevens','Rugby 7s'),entry('Swimming',40,'Swim'),entry('Baseball',45),entry('Hockey',45,'ice hockey'),
-    entry('Track and field',50,'Track','Track & field'),entry('Cross country',60,'XC','cross country running'),
-    entry('Badminton',50),entry('Wrestling',55),entry('Tennis',55),entry('Golf',65),entry('Rowing',65),
-    entry('Lacrosse',60),entry('Field hockey',70),entry('Squash',75),entry('Curling',80),entry('Fencing',85),
-    entry('Water polo',85),entry('Fast pitch',80,'softball','fastpitch softball'),entry('Nordic skiing',100,'cross country skiing'),
-    entry('Figure skating',85),entry('Ultimate frisbee',70,'ultimate','frisbee'),entry('Equestrian',90,'horseback riding'),
-    entry('Cheerleading',65,'cheer'),entry('Synchronized swimming',95,'artistic swimming','synchro'),
-    entry('Competitive dance',80,'dance'),entry('Lifesaving',95,'lifesaving sport'),entry('Shooting',95)
-  ] },
-  {question:{id:'lakes',category:'Beyond Cootes Paradise',prompt:'Name one of the five Great Lakes.'},answers:[
-    entry('Lake Ontario',15,'Ontario'),entry('Lake Erie',35,'Erie'),entry('Lake Superior',50,'Superior'),
-    entry('Lake Michigan',75,'Michigan'),entry('Lake Huron',100,'Huron')
-  ]},
-  {question:{id:'faculties',category:'Across campus',prompt:'Name one of McMaster’s six faculties.'},answers:[
-    entry('Engineering',20,'Eng'),entry('Health Sciences',15,'health sci','health science','healthsci','FHS'),
-    entry('Science',35,'sci','sciences'),entry('Social Sciences',65,'soc sci','social science','socsci'),
-    entry('Business',55,'DeGroote','DeGroote School of Business','Commerce'),entry('Humanities',100,'Hum')
-  ]}
+// These are practice prompts only. Ranked answers never enter this module.
+const depths = [100, 250, 450, 650, 850, 1000]
+const tiers = [
+  'Common',
+  'Uncommon',
+  'Rare',
+  'Very Rare',
+  'Deep Cut',
+  'One in a MacKrillion',
 ]
-const bank = (id:string) => fixtures.find(f=>f.question.id===id)!.answers
-bank('buildings').push(...bank('residences'))
-export const normalize = (value: string) => value.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '')
-export function getChallenge(): Challenge {
-  return { id: 'practice-001', secondsPerQuestion: 25, questions: fixtures.map(({ question }) => question) }
+export const normalize = (value: string) =>
+  value
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/[\u0300-\u036f]/g, '')
+    .replaceAll('&', ' and ')
+    .trim()
+    .replace(/^the\s+/, '')
+    .replace(/[^a-z0-9]/g, '')
+function entry(
+  category: string,
+  index: number,
+  prompt: string,
+  groups: string[],
+) {
+  const answers = groups.flatMap((group, t) =>
+    group.split(',').map((text) => {
+      const [answer, ...aliases] = text.split('/')
+      return {
+        answer,
+        depth: depths[t],
+        tier: tiers[t],
+        aliases: [answer, ...aliases].map(normalize),
+      }
+    }),
+  )
+  return { id: category + '-' + index, category, prompt, answers }
 }
-export function checkAnswer(questionId: string, answer: string): AnswerResult {
-  let key = normalize(answer)
-  if(questionId === 'faculties') key = key.replace(/^facultyof/,'')
-  if(questionId === 'sports') key = key.replace(/^(mens|womens|men|women)/,'')
-  if(questionId === 'residences') key = key.replace(/(residence|res)$/,'')
-  const match = key ? fixtures.find(({ question }) => question.id === questionId)?.answers.find(item =>
-    [item.name, ...item.aliases].some(alias => normalize(alias) === key || (questionId === 'residences' && normalize(alias).replace(/residence$/,'') === key))) : undefined
-  return { questionId, answer: answer.trim(), valid: Boolean(match), canonical: match?.name ?? null, points: match?.points ?? 0 }
+export const bank = [
+  [
+    entry(
+      'Food break',
+      1,
+      'Making a wrap before the bus to Mac. What goes inside?',
+      [
+        'Chicken,Cheese,Lettuce',
+        'Tomato,Beef,Rice,Mayo',
+        'Peppers,Onions,Spinach,Hummus,Egg',
+        'Falafel,Avocado,Beans,Pickles',
+        'Tofu,Chickpeas,Feta',
+        'Pickled turnips/turnips',
+      ],
+    ),
+    entry(
+      'Food break',
+      2,
+      'You just got fries at Centro. What would you dip them in?',
+      [
+        'Ketchup,Mayo/mayonnaise,Gravy',
+        'BBQ sauce/bbq,Ranch,Hot sauce,Cheese sauce/cheese',
+        'Garlic sauce/garlic,Mustard,Aioli,Honey mustard,Sriracha',
+        'Vinegar,Malt vinegar,Sweet and sour,Milkshake',
+        'Ice cream,Chipotle mayo,Plum sauce',
+        'Curry sauce/curry',
+      ],
+    ),
+    entry(
+      'Food break',
+      3,
+      'You’re stocking a vending machine in res. Name a chocolate bar.',
+      [
+        'Kit Kat,Snickers,Coffee Crisp',
+        'Twix,Mars,Aero,Reese’s/reeses cups',
+        'Caramilk,Oh Henry,Dairy Milk,Crispy Crunch,Hershey’s',
+        'Bounty,Crunch,Smarties,Toblerone',
+        'Mirage,Wunderbar,Mr Big',
+        'Big Turk',
+      ],
+    ),
+    entry(
+      'Food break',
+      4,
+      'Design a smoothie for after the gym. Name an ingredient.',
+      [
+        'Banana,Strawberry/strawberries,Milk',
+        'Mango,Blueberries/blueberry,Protein powder/protein,Ice',
+        'Yogurt/yoghurt,Water,Peanut butter,Honey,Spinach',
+        'Oats,Pineapple,Raspberries,Orange juice',
+        'Chia seeds,Kale,Avocado',
+        'Silken tofu/tofu',
+      ],
+    ),
+  ],
+  [
+    entry('Campus corners', 1, 'What might you see on a Mac bulletin board?', [
+      'Posters/poster,Flyers/flyer,Ads/advertisements',
+      'Club events/clubs,Job postings/jobs,Tutoring/tutors,Room rentals/housing',
+      'Lost and found,QR code,Notices,Study recruitment/research study,Concerts',
+      'Elections,Volunteer opportunities/volunteering,Textbooks for sale/textbooks,Map',
+      'Pushpins/pins,Staples,Tape',
+      'Torn phone numbers/tear off tabs',
+    ]),
+    entry(
+      'Campus corners',
+      2,
+      'You’re at a campus crosswalk. What can you spot?',
+      [
+        'Cars/car,People/students,Traffic lights/lights',
+        'Bus/buses,Bikes/bicycles,Crosswalk button/button,Stop sign',
+        'Lines/stripes,Sidewalk,Curb,Pedestrian signal/walk sign,Truck',
+        'Scooter,Skateboard,Dog,Bench',
+        'Drain,Manhole,Bollard',
+        'Tactile paving/yellow bumps',
+      ],
+    ),
+    entry(
+      'Campus corners',
+      3,
+      'Walking down a Whidden Hall corridor. What might you see?',
+      [
+        'Doors/door,People/students,Posters',
+        'Name tags/names,Room numbers/numbers,Carpet,Lights',
+        'Exit sign,Elevator,Stairs,Shoes,Windows',
+        'Fire extinguisher,Fire alarm,Whiteboard,Trash can/garbage',
+        'Smoke detector,Doorstop,Security camera',
+        'Evacuation plan/fire map',
+      ],
+    ),
+    entry(
+      'Campus corners',
+      4,
+      'A Mac classroom is getting a tech upgrade. What should it have?',
+      [
+        'Projector,Screen,Computer/laptop',
+        'Microphone/mic,Speakers,Outlets/plugs,Wifi',
+        'Smartboard,Camera/webcam,HDMI cable/hdmi,Monitor,Tablet',
+        'Document camera,Charging station,Clicker,USB ports',
+        'Lecture capture/recording system,Touch panel,Digital clock',
+        'Hearing loop/induction loop',
+      ],
+    ),
+  ],
+  [
+    entry(
+      'Student life',
+      1,
+      'You’re selling something after moving out of res. What is it?',
+      [
+        'Mini fridge/fridge,Textbooks/books,Desk',
+        'Chair,Lamp,Mattress,Fan',
+        'Mirror,Rug,Microwave,Monitor,Clothes',
+        'Kettle,Storage bins/bins,Headboard,Bookshelf',
+        'Drying rack,Shower caddy,Mattress topper',
+        'Bed risers',
+      ],
+    ),
+    entry(
+      'Student life',
+      2,
+      'What would you put in a care package for a homesick Marauder?',
+      [
+        'Snacks/food,Candy,Chocolate',
+        'Letter/note,Photos/pictures,Cookies,Chips',
+        'Blanket,Tea,Socks,Hoodie,Gift card',
+        'Stuffed animal/plushie,Coffee,Flowers,Money/cash',
+        'Soup,Hand cream,Book',
+        'Handwritten recipe/recipe card',
+      ],
+    ),
+    entry(
+      'Student life',
+      3,
+      'Your Mac club needs money. How are you raising it?',
+      [
+        'Bake sale,Donations,Fundraiser/fundraising',
+        'Raffle,Merch/merchandise,Sponsorship/sponsors,Ticket sales/tickets',
+        'Car wash,Food sale,Crowdfunding/gofundme,Membership fees/dues,Grants',
+        'Auction,Bottle drive,Concert,Pizza sale',
+        'Trivia night,Photo booth,Game tournament',
+        'Plant sale/sell plants',
+      ],
+    ),
+    entry(
+      'Student life',
+      4,
+      'It’s your first week at Mac. Name an icebreaker topic.',
+      [
+        'Name,Program/major,Year',
+        'Hometown/where you’re from,Hobbies,Faculty,Fun fact',
+        'Music,Sports,Food,Classes/courses,Residence/res',
+        'Pets,Movies,Travel,Clubs',
+        'Dream job,Siblings,Languages',
+        'Biggest irrational fear/irrational fear',
+      ],
+    ),
+  ],
+  [
+    entry(
+      'Study mode',
+      1,
+      'What would you put on the front of a Mac assignment?',
+      [
+        'Name,Student number/student id,Title',
+        'Course code/course,Date,Professor/prof,Section',
+        'TA,Due date,Assignment number,Group members,Page number',
+        'Email,MacID,Tutorial number,Word count',
+        'Department,Faculty,University name/McMaster',
+        'Academic integrity statement',
+      ],
+    ),
+    entry(
+      'Study mode',
+      2,
+      'What file type might your TA ask you to upload to Avenue?',
+      [
+        'PDF,Word/docx/doc,PowerPoint/ppt/pptx',
+        'Excel/xlsx/xls,PNG,JPG/jpeg,ZIP',
+        'TXT,CSV,MP4,Python/py,MP3',
+        'HTML,WAV,Java,Pages',
+        'SVG,R script/r,Notebook/ipynb',
+        'LaTeX/tex',
+      ],
+    ),
+    entry('Study mode', 3, 'What might you colour code in your Mac calendar?', [
+      'Classes/lectures,Exams/finals,Assignments',
+      'Midterms,Deadlines/due dates,Tutorials,Labs',
+      'Work/shifts,Study time/studying,Clubs,Meetings,Quizzes',
+      'Gym,Meals/lunch,Commute,Office hours',
+      'Sleep,Reading week,Laundry',
+      'Course enrolment appointment/enrolment',
+    ]),
+    entry(
+      'Study mode',
+      4,
+      'You’re citing a source in an essay. What kind of source?',
+      [
+        'Book,Article/journal article,Website',
+        'Paper/research paper,Journal,Textbook,Newspaper',
+        'Video/youtube,Report,Interview,Lecture/slides,Podcast',
+        'Thesis,Film/movie,Magazine,Dataset/data',
+        'Photograph/photo,Letter,Speech',
+        'Museum label/exhibit label',
+      ],
+    ),
+  ],
+  [
+    entry(
+      'Around Hamilton',
+      1,
+      'Your HSR bus is packed. What are you holding onto?',
+      [
+        'Pole/rail,Phone,Bag/backpack',
+        'Seat/seat back,Strap/handle,Friend,Water bottle',
+        'Coffee,PRESTO card/presto,Wallet,Books/book,Headphones',
+        'Umbrella,Keys,Lunch,Jacket',
+        'Groceries,Gloves,Overhead bar',
+        'Last shred of dignity/dignity',
+      ],
+    ),
+    entry(
+      'Around Hamilton',
+      2,
+      'Name something on a Hamilton bus stop sign or shelter.',
+      [
+        'Route number/number,Bus stop number/stop id,HSR/logo',
+        'Schedule/timetable,Map,Ads/ad,Bus route/route name',
+        'Bench,Glass,Roof,Street name,Directions',
+        'QR code,Phone number,Website,Sticker',
+        'Graffiti,Trash can,Accessibility symbol',
+        'Service change notice/detour notice',
+      ],
+    ),
+    entry(
+      'Around Hamilton',
+      3,
+      'You’re leaving Westdale for a road trip. What’s your first stop for?',
+      [
+        'Gas/fuel,Coffee,Food',
+        'Snacks,Washroom/bathroom,Water,Breakfast',
+        'Lunch,Friends/pick up friends,Directions,Groceries,Photos',
+        'Charger,Ice,Drinks,Cash/atm',
+        'Air for tires/tire pressure,Windshield fluid,Parking',
+        'Motion sickness pills/gravol',
+      ],
+    ),
+    entry(
+      'Around Hamilton',
+      4,
+      'What might you see from Pier 8 on a day off?',
+      [
+        'Water/lake,Boats/boat,Geese/goose',
+        'Ducks,People,Sailboats,Bikes',
+        'Pier,Dogs,Seagulls/gulls,Benches,Ships',
+        'Sunset,Kayaks,Trails,Swans',
+        'Fishing rods,Buoy,Lighthouse',
+        'Cormorant',
+      ],
+    ),
+  ],
+  [
+    entry('Mac moments', 1, 'Your phone goes off in lecture. Who’s calling?', [
+      'Mom/mum,Dad,Friend',
+      'Spam/scam,Parents,Partner/boyfriend/girlfriend,Roommate',
+      'Sibling/brother/sister,Boss/work,Delivery driver,Grandma,Doctor',
+      'Bank,Landlord,Dentist,Group partner',
+      'Recruiter,Grandpa,Pharmacy',
+      'Wrong number',
+    ]),
+    entry(
+      'Mac moments',
+      2,
+      'Your laptop is at 1% in Mills. What do you do first?',
+      [
+        'Charge it/charge,Find an outlet/outlet,Get charger/charger',
+        'Save file/save,Close laptop,Ask a friend/ask for charger,Panic',
+        'Lower brightness/brightness,Battery saver,Close tabs,Go home,Cry',
+        'Switch to phone/phone,Borrow charger,Email file,Turn off wifi',
+        'Screenshot,Print,Send to group',
+        'Take a photo of screen/photo of screen',
+      ],
+    ),
+    entry(
+      'Mac moments',
+      3,
+      'You just unzipped your pencil case midterm. What’s in there?',
+      [
+        'Pen,Pencil,Eraser',
+        'Highlighter,Sharpener,Ruler,Calculator',
+        'Lead/pencil lead,Marker,Sticky notes,Correction tape/whiteout,Mechanical pencil',
+        'Paper clips,Scissors,Glue stick,USB stick/usb',
+        'Protractor,Compass,Binder clips',
+        'Eraser crumbs/eraser dust',
+      ],
+    ),
+    entry(
+      'Mac moments',
+      4,
+      'What’s the first thing you check when Mosaic finally loads?',
+      [
+        'Grades/marks,Schedule/timetable,Classes/courses',
+        'Balance/fees,Exam schedule/exams,Enrolment/enrollment,Tuition',
+        'Transcript,Financial aid,Account,Waitlist,Holds',
+        'Personal information,Tax forms,Academic requirements,Shopping cart',
+        'Direct deposit,Addresses,Emergency contacts',
+        'Preferred name',
+      ],
+    ),
+  ],
+  [
+    entry(
+      'Wildcard',
+      1,
+      'Name a colour you’d pick for a Mac intramural jersey.',
+      [
+        'Maroon,Red,Black',
+        'White,Gold,Blue,Green',
+        'Pink,Purple,Yellow,Orange,Grey/gray',
+        'Teal,Navy,Silver,Burgundy',
+        'Turquoise,Lavender,Beige',
+        'Chartreuse',
+      ],
+    ),
+    entry(
+      'Wildcard',
+      2,
+      'You’re starting a band for a Mac show. Name an instrument you need.',
+      [
+        'Guitar,Drums,Keyboard',
+        'Bass/bass guitar,Piano,Electric guitar,Acoustic guitar',
+        'Violin,Trumpet,Saxophone/sax,Flute,Ukulele',
+        'Clarinet,Cello,Trombone,Synthesizer/synth',
+        'Harmonica,Banjo,Tambourine',
+        'Theremin',
+      ],
+    ),
+    entry(
+      'Wildcard',
+      3,
+      'You’re editing a Mac campus vlog. Name a shot you’d include.',
+      [
+        'Campus/buildings,Friends,Food',
+        'Library,Class/lecture,Residence/res,Gym',
+        'Bus,Walk to class,Outfit,Coffee,Study session/studying',
+        'Sunrise,Sunset,Geese,Club meeting',
+        'Time lapse,Campus tour,Outtakes',
+        'Squirrel close up/squirrel',
+      ],
+    ),
+    entry(
+      'Wildcard',
+      4,
+      'Movie night on Alumni Field. What are you bringing?',
+      [
+        'Blanket,Popcorn,Snacks',
+        'Chair,Friends,Drinks/water,Pillow',
+        'Jacket,Chips,Candy,Hoodie,Phone',
+        'Bug spray,Flashlight,Picnic mat/mat,Chocolate',
+        'Thermos,Hand warmers,Portable charger',
+        'Inflatable couch/air sofa',
+      ],
+    ),
+  ],
+]
+export function matchPractice(
+  item: (typeof bank)[number][number],
+  value: string,
+) {
+  const key = normalize(value)
+  if (!key) return null
+  const hit =
+    item.answers.find((v) => v.aliases.includes(key)) ??
+    (key.endsWith('s')
+      ? item.answers.find((v) => v.aliases.includes(key.slice(0, -1)))
+      : undefined)
+  if (!hit) return null
+  const { answer, tier, depth } = hit
+  return { answer, tier, depth }
+}
+// Development mock only. Rotate by Toronto calendar day, not by refresh.
+export function getChallenge(day: string) {
+  const ordinal = Math.floor(Date.parse(day + 'T00:00:00Z') / 86400000)
+  return {
+    questions: bank.map((group, i) => {
+      const { id, category, prompt } = group[(ordinal + i) % group.length]
+      return { id, category, prompt }
+    }),
+  }
+}
+export function checkAnswer(id: string, value: string) {
+  const q = bank.flat().find((item) => item.id === id)
+  return q ? matchPractice(q, value) : null
 }
