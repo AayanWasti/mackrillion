@@ -35,6 +35,7 @@ export type Question = {
   prompt: string | null
   category?: string
   status: 'ready' | 'open' | 'answered' | 'timed_out'
+  starts_at?: string
   ends_at: string | null
   result: null | { answer: string; tier: string; depth: number }
 }
@@ -51,7 +52,7 @@ export type Log = {
   depth: number
   rank: number
   players: number
-  beaten: number
+  beaten: number | null
   streak: number
   best: number
   personalBest: boolean

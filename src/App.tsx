@@ -103,7 +103,7 @@ export default function App() {
         summary.depth,
         summary.rank,
         summary.players,
-        summary.beaten,
+        summary.beaten ?? 0,
         summary.streak,
         summary.best,
         summary.number,
@@ -157,7 +157,7 @@ export default function App() {
     boot()
   }, [])
   useEffect(() => {
-    if (!reset || screen === 'results' || error || busy) return
+    if (!reset || screen !== 'home' || error || busy) return
     const timer = setTimeout(
       () => {
         open(null)
@@ -194,7 +194,10 @@ export default function App() {
       if (d.dive_id !== id) throw Error('The daily dive has changed.')
       sync(d)
       if (d.questions[index].status === 'open') {
-        if (expired) return
+        if (expired) {
+          await new Promise((done) => setTimeout(done, 500))
+          return
+        }
         setWrong(true)
         const field = input.current
         field?.focus({ preventScroll: true })
@@ -231,7 +234,14 @@ export default function App() {
         resume(
           guest.current
             ? guest.current.start(index)
-            : await read(api.startDailyDive()),
+            : day && question?.starts_at && question.status === 'open'
+              ? {
+                  ...day,
+                  server_time: new Date(
+                    Date.now() + offset.current,
+                  ).toISOString(),
+                }
+              : await read(api.startDailyDive()),
         ),
       )
     if (screen === 'out') after(430, 'dive')
@@ -251,6 +261,12 @@ export default function App() {
       }
     }
     if (screen === 'settle') {
+      // The answer response already carries the next live question. Let the
+      // descent use the gap without another round trip or restarting its clock.
+      const nextStart = day?.questions[index + 1]?.starts_at
+      const wait = nextStart
+        ? Date.parse(nextStart) - Date.now() - offset.current
+        : 0
       timer = window.setTimeout(
         () => {
           if (day?.completed) {
@@ -262,7 +278,7 @@ export default function App() {
           setRemaining(25)
           setScreen('prompt')
         },
-        reduced ? 0 : 600,
+        Math.max(reduced ? 0 : 600, wait),
       )
     }
     return () => {
@@ -389,7 +405,7 @@ export default function App() {
                 {day.questions.length}
               </span>
               <strong>
-                {depth >= 6000
+                {depth >= 4500
                   ? 'Trench'
                   : depth >= 4000
                     ? 'Abyss'
@@ -479,7 +495,8 @@ export default function App() {
                 <>
                   {' '}
                   <p>
-                    #{log.rank} / {log.players} on campus · Beat {log.beaten}%
+                    #{log.rank} / {log.players} on campus
+                    {log.beaten !== null && <> · Beat {log.beaten}%</>}
                   </p>
                   <p>
                     {log.streak} day streak ·{' '}

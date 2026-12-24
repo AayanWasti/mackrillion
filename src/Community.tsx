@@ -345,8 +345,9 @@ export function Share({ log }: { log: Log | PracticeLog }) {
       common: '🟩',
       uncommon: '🟦',
       rare: '🟪',
-      epic: '🟨',
-      legendary: '🟥',
+      'very rare': '🟨',
+      'deep cut': '🟧',
+      'one in a mackrillion': '🟥',
     }
     const text = [
       'guest' in log
