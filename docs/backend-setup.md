@@ -10,6 +10,7 @@ The migrations do not change dashboard settings. Steps 2 to 4 are manual.
    1. `supabase/migrations/20261223000000_init.sql`
    2. `supabase/migrations/20261223220000_question_timer.sql`
    3. `supabase/migrations/20261224000000_daily_dives.sql`
+   4. `supabase/migrations/20261224200000_username_filter.sql`
 
    The third replaces the first version of the game. It moves the old tables, with any questions in them, to a schema called `legacy` that the game does not use.
 2. **Turn on anonymous sign-ins** on the [Auth providers page](https://supabase.com/dashboard/project/_/auth/providers).
@@ -44,12 +45,21 @@ update public.game_settings set question_seconds = 30;            -- also intro_
                                                                   -- guesses_per_question, username_change_days,
                                                                   -- faculty_min_players
 update public.rarity_tiers set depth = 500 where tier = 'rare';   -- finished dives keep their depth
-insert into public.blocked_usernames (term, anywhere) values ('newterm', true);
+insert into public.blocked_usernames (term, match) values ('newterm', 'word');
 ```
 
-The username blocklist is a short starting point. Extend it in the dashboard, and to rename a player:
+Usernames are checked against `blocked_usernames`. `match` says how a term counts:
+
+- `name`: only as the whole username
+- `word`: as a separate word in it
+- `start`: at the start of a word in it
+- `anywhere`: even inside a longer word
+- `allowed`: an ordinary word or name that would otherwise be caught
+
+Write each term once in small letters. Number swaps such as `sh1t`, stretched letters, underscores, capitals and a final `s` are handled. The list is English and cannot catch everything, so check the leaderboards now and then. To test a name, and to rename a player:
 
 ```sql
+select private.is_blocked_username('Some_Name');
 update public.profiles set username = 'renamed_1' where lower(username) = 'bad_name';
 ```
 
