@@ -13,6 +13,7 @@ The migrations do not change dashboard settings. Steps 2 to 4 are manual.
    4. `supabase/migrations/20261224200000_username_filter.sql`
    5. `supabase/migrations/20261225060000_singular_plural.sql`
    6. `supabase/migrations/20261225070000_did_you_mean.sql`
+   7. `supabase/migrations/20261225230000_username_filter_v2.sql`
 
    The third replaces the first version of the game. It moves the old tables, with any questions in them, to a schema called `legacy` that the game does not use.
 2. **Turn on anonymous sign-ins** on the [Auth providers page](https://supabase.com/dashboard/project/_/auth/providers).
@@ -79,7 +80,11 @@ Usernames are checked against `blocked_usernames`. `match` says how a term count
 - `word`: as a separate word in it
 - `start`: at the start of a word in it
 - `anywhere`: even inside a longer word
-- `allowed`: an ordinary word or name that would otherwise be caught
+- `strict`: anywhere in the name, even through underscores, capitals and look-alike letters. Only for the worst words
+- `allowed`: an ordinary word or name that would otherwise be caught, written as one word
+- `phrase`: the same, but its words may be separated (`Moby_Dick`)
+
+Be careful with `allowed`: it hides that text from the check, so a term that starts or ends like a blocked word can let the blocked word through.
 
 Write each term once in small letters. Number swaps such as `sh1t`, stretched letters, underscores, capitals and a final `s` are handled. The list is English and cannot catch everything, so check the leaderboards now and then. To test a name, and to rename a player:
 
@@ -96,7 +101,7 @@ The tests need the [Supabase CLI](https://supabase.com/docs/guides/local-develop
 npx supabase init       # first time only; keep the existing files
 npx supabase start
 npx supabase db reset   # runs the migrations, then loads supabase/seed.sql
-npx supabase test db    # 300 checks
+npx supabase test db    # 392 checks
 bash supabase/tests/concurrency.sh
 ```
 
@@ -110,7 +115,7 @@ To use the frontend with the local database, set `enable_anonymous_sign_ins = tr
 | --- | --- |
 | Migrations on top of the first version, with its data in place | Tested on Postgres 16 |
 | Profiles, gameplay, timing, rankings, streaks, clock changes, permissions | 128 automated checks pass |
-| Username filter; singular and plural answers | 125 and 47 automated checks pass |
+| Username filter; singular and plural answers | 188 and 47 automated checks pass |
 | Simultaneous usernames, starts, answers and guesses | Concurrency test passes |
 | `shared/mackrillion-api.ts` with `@supabase/supabase-js` | Tested through PostgREST 16.8 with a stand-in for Supabase Auth |
 | The hosted Supabase project, its Auth service and the Supabase CLI commands above | **Not tested yet** |
