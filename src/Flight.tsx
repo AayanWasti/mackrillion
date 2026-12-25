@@ -6,19 +6,23 @@ import {
   wingHeight,
   moduleHeight,
   modules,
+  capHeight,
   summit,
-  travelDistance,
+  perches,
+  perchFor,
+  hop,
+  landing,
   ascentDuration,
   flightRank,
   ease,
   clamp,
   wingRate,
-  weave,
 } from './flightMath'
 import { sky } from './sky'
 import { mac, frame as sprite } from './mac'
 
-type Frame = { mode: string; height: number; gain: number; tier?: string }
+// Scores before and after the current answer. They are equal while Mac rests.
+type Frame = { mode: string; from: number; to: number; tier?: string }
 const blend = (a: number, b: number, t: number) => a + (b - a) * t
 const textures = ['hall', 'middle'].map((name) => {
   const image = new Image()
@@ -48,10 +52,12 @@ export function Flight(frame: Frame) {
       mode = '',
       since = 0,
       home = 1,
-      reveal = 0,
-      zoom = 0,
+      framing = 0,
+      camera = Number.NaN,
       stroke = 0,
-      effort = 0
+      effort = 0,
+      lean = 0,
+      shown = -1
     const size = new ResizeObserver(() => {
       version++
       const w = el.clientWidth,
@@ -65,63 +71,92 @@ export function Flight(frame: Frame) {
     function paint(now: number) {
       raf = requestAnimationFrame(paint)
       const state = latest.current
-      const h = state.height
       const still = reduced.matches
-      const flying = state.mode === 'dive' && state.gain > 0
-      if (now - last < (flying ? 12 : still ? 100 : 30)) return
+      const gain = state.to - state.from
+      const moving = ['intro', 'out', 'dive', 'settle'].includes(state.mode)
+      if (now - last < (still ? 100 : moving ? 12 : 30)) return
       const dt = Math.min(80, now - last)
       last = now
-      if (still && mode === state.mode && painted === version) return
+      if (
+        still &&
+        mode === state.mode &&
+        shown === state.to &&
+        painted === version
+      )
+        return
       if (!art) {
         if (!textures.every((a) => a.naturalWidth)) return
         art = architecture(textures[0], textures[1])
       }
       painted = still ? version : -1
+      shown = state.to
       if (mode !== state.mode) {
+        // Launch on a full downstroke.
+        if (state.mode === 'dive') stroke = 0
         mode = state.mode
         since = now
       }
       const age = now - since,
         t = still ? 1600 : now
       const tier = flightRank(state.tier)
-      const progress = clamp(age / ascentDuration(state.gain))
-      const kick = flying && !still ? Math.sin(Math.PI * progress) : 0
-      const approach = (a: number, b: number, ms: number) =>
-        still ? b : a + Math.sign(b - a) * Math.min(dt / ms, Math.abs(a - b))
-      home = approach(home, mode === 'home' ? 1 : 0, 800)
-      reveal = approach(reveal, mode === 'out' || mode === 'dive' ? 1 : 0, 460)
-      zoom = approach(zoom, mode === 'results' ? 1 : 0, 850)
       const w = el.width,
         v = el.height
       const wide =
         (el.clientWidth >= 760 && w / v > 1.05) ||
         (el.clientHeight < 510 && w / v > 1.45)
-      const start = ease(home),
-        travel = ease(reveal),
-        end = ease(zoom)
-      const cinematic = tier === 5 ? kick : 0
-      const baseScale = Math.min(v / 594, w / 455)
-      const playing = Math.min(v / 690, w / (wide ? 945 : 544))
-      const scale = blend(
-        playing * (1 - 0.14 * travel - 0.22 * end + 0.135 * cinematic),
-        baseScale,
-        start,
+      const approach = (a: number, b: number, ms: number) =>
+        still ? b : a + Math.sign(b - a) * Math.min(dt / ms, Math.abs(a - b))
+
+      // Mac. Rest on a perch, or be somewhere on the hop to the next one.
+      const start = perchFor(state.from),
+        goal = perchFor(state.to)
+      const flying = mode === 'dive' && gain > 0 && !still
+      const progress = flying ? clamp(age / ascentDuration(gain)) : 0
+      const side = start % 2 ? -1 : 1
+      const place = (p: number) => {
+        const at = hop(perches[start], perches[goal], side, p)
+        // The flagpole takes the middle of the roof.
+        const a = perches[start] === summit ? -48 : 0,
+          b = perches[goal] === summit ? -48 : 0
+        at.x += blend(a, b, ease(p))
+        return at
+      }
+      const arrived = still
+        ? mode === 'dive' || mode === 'settle'
+        : mode === 'settle'
+      const pilot = place(flying ? progress : arrived ? 1 : 0)
+      const kick = flying ? Math.sin(Math.PI * clamp(progress / landing)) : 0
+      const braking = flying ? ease((progress - 0.66) / 0.2) : 0
+
+      // Camera. It chases Mac and is never tied to the kind of screen, so a new
+      // question starts exactly where the last landing left the view.
+      home = approach(home, mode === 'home' ? 1 : 0, 850)
+      framing = approach(
+        framing,
+        !wide && gain > 0 && (mode === 'out' || flying) ? 1 : 0,
+        520,
       )
-      const x = Math.round(
-        w * blend(blend(wide ? 0.223 : 0.335, 0.397, travel), 0.5, start),
-      )
-      const high = ease((h - 6680) / 320)
+      const scale = Math.min(v / 594, w / (wide ? 900 : 455))
+      const x = Math.round(w * blend(wide ? 0.25 : 0.5, 0.5, ease(home)))
       const anchor = blend(
-        blend(wide ? 0.56 : 0.207, 0.61, travel),
+        blend(wide ? 0.66 : 0.25, 0.52, ease(framing)),
         0.686,
-        start,
+        ease(home),
       )
-      const distance = travelDistance(h)
-      const feet = v * anchor
-      const ground = Math.round(feet + distance * scale)
-      const clouds = sky(c, h, t, scene, ground)
+      const apart = ((pilot.y - camera) * scale) / v
+      if (still || !(Math.abs(apart) < 1.2)) camera = pilot.y
+      else {
+        camera += (pilot.y - camera) * (1 - Math.exp(-dt / 190))
+        // Never let him leave the frame on the longest climbs.
+        const slack = (v * (wide ? 0.27 : 0.2)) / scale
+        camera = Math.max(pilot.y - slack, camera)
+      }
+      // Position on the 7000-step scale that the sky is drawn on.
+      const h = clamp(camera / summit) * 7000
+      const ground = Math.round(v * anchor + camera * scale)
+      const clouds = sky(c, h, t, scene, Math.max(0, camera) * scale)
       clouds(false)
-      // Shared rounded edges, including during zoom. Never allocate a world-size bitmap.
+      // Shared rounded edges. Never allocate a world-size bitmap.
       const edge = (u: number) => Math.round(ground - scale * u)
       function section(img: HTMLCanvasElement, bottom: number, height: number) {
         const left = Math.round(x - (img.width / 2) * scale),
@@ -168,7 +203,7 @@ export function Flight(frame: Frame) {
         i++
       )
         section(art.tiles[i % 2], baseHeight + i * moduleHeight, moduleHeight)
-      section(art.cap, baseHeight + modules * moduleHeight, 470)
+      section(art.cap, baseHeight + modules * moduleHeight, capHeight)
       clouds(true)
       const night = scene.phase === 'night',
         weather = scene.weather,
@@ -224,63 +259,30 @@ export function Flight(frame: Frame) {
         }
         c.globalAlpha = 1
       }
-      const landing = h >= 7000 ? end : 0
-      // Gather for a moment, then beat hard for the length of the climb.
-      const gather =
-        mode === 'out' && state.gain > 0 && !still
-          ? Math.sin(Math.PI * clamp(age / 520))
-          : 0
-      effort = approach(effort, flying && progress < 0.9 ? 1 : 0, 260)
-      // Accumulated so that a change of pace never skips part of a stroke.
-      if (still) stroke = 0.2
-      else stroke = (stroke + (dt / 1000) * wingRate(effort, tier)) % 1
-      const ready = mode === 'intro' ? clamp(age / 260) : 1
-      const airborne = 1 - start
-      const factor =
-        Math.min(v / (wide ? 302 : 359), w / (wide ? 156 : 212)) *
-        (1 + 0.22 * cinematic + 0.15 * start)
-      // Mac flies up the face of the tower, weaving a little as he goes.
-      const reach = Math.min(74 * scale, w * 0.12)
-      const drift = (at: number) =>
-        still ? 0 : weave(at) * reach * (flying ? 1 : 0)
-      const idle = still ? 0 : Math.sin(t * 0.0011) * reach * 0.16
-      const center = blend(x, x - 48 * scale, landing)
-      const bx = Math.round(center + (drift(progress) + idle) * airborne)
-      const lean =
-        flying && !still ? 0.3 * Math.cos(progress * 2 * Math.PI) * kick : 0
-      // The body rises on each push and sinks as the wings recover.
-      const bob = still ? 0 : Math.cos(2 * Math.PI * (stroke - 0.5)) * factor
-      const lift =
-        airborne * (v * 0.026 + bob * (1 + effort) * (1 - landing)) +
-        kick * v * 0.13 -
-        gather * v * 0.022
-      const by = Math.round(blend(feet - lift, edge(summit + 47), landing))
-      if (start || landing) {
-        c.globalAlpha = 0.48 * Math.max(start, landing)
-        c.fillStyle = '#251729'
-        c.beginPath()
-        c.ellipse(bx, by, 17 * factor, 3 * factor, 0, 0, 7)
-        c.fill()
-        c.globalAlpha = 1
-      }
+      const factor = 2 * scale
+      const bx = Math.round(x + pilot.x * scale),
+        by = Math.round(ground - pilot.y * scale)
       if (kick > 0 && tier >= 2) {
         const gold = tier >= 4
         if (tier >= 3) {
-          // A wake that follows the path he just flew.
-          const length = (tier === 5 ? 118 : 66) * kick * factor
-          const step = Math.max(2, Math.round(factor))
-          for (let y = 0; y < length; y += step) {
-            const f = y / length
-            const past = center + drift(progress - f * 0.16) + idle
-            c.globalAlpha = (1 - f) * 0.62
+          // A wake along the path he just flew.
+          const count = tier === 5 ? 26 : 16
+          let above = by - 4 * factor
+          for (let i = 1; i < count && progress - i * 0.007 > 0; i++) {
+            const past = place(progress - i * 0.007),
+              f = i / count
+            const y = ground - past.y * scale - 4 * factor
+            if (y - above < 1) continue
+            c.globalAlpha = (1 - f) * 0.6 * Math.min(1, kick * 2)
             c.fillStyle = gold ? '#ffce49' : '#d02a5c'
-            for (let i = -1; i <= 1; i++)
+            for (let k = -1; k <= 1; k++)
               c.fillRect(
-                Math.round(past + i * (9 - 5 * f) * factor),
-                Math.round(by - 4 * factor + y),
+                Math.round(x + past.x * scale + k * (9 - 5 * f) * factor),
+                Math.round(above),
                 Math.max(1, Math.round((2.4 - 1.6 * f) * factor)),
-                step,
+                Math.round(y) - Math.round(above),
               )
+            above = y
           }
           c.globalAlpha = 1
         }
@@ -300,20 +302,49 @@ export function Flight(frame: Frame) {
         }
         c.globalAlpha = 1
       }
-      const pilot = mac({
-        time: t,
-        phase: stroke,
-        air: airborne > 0.18 && landing < 0.85,
-        climb: still ? 0 : effort,
-        lean,
-        crouch: still
-          ? 0
-          : mode === 'intro'
-            ? Math.sin(ready * Math.PI)
-            : Math.max(gather, Math.sin(landing * Math.PI)),
-      })
+      // Poses: rest, crouch and raise the wings, climb, brake with the legs
+      // down, then absorb the landing and fold.
+      const leaving = mode === 'out' && gain > 0 && !still
+      const landed = mode === 'settle' && gain > 0 && !still
+      const air = flying && progress > 0.015
+      const open = flying
+        ? 1
+        : leaving
+          ? ease((age - 230) / 270)
+          : landed
+            ? 1 - ease((age - 60) / 330)
+            : 0
+      const crouch = leaving
+        ? ease(age / 260) * (1 - 0.4 * ease((age - 400) / 120))
+        : landed
+          ? 1 - ease((age - 40) / 380)
+          : flying
+            ? 1 - ease(progress / 0.05)
+            : 0
+      effort = approach(effort, flying && progress < 0.66 ? 1 : 0, 200)
+      if (still || leaving) stroke = 0
+      else if (flying)
+        stroke = (stroke + (dt / 1000) * wingRate(effort, tier)) % 1
+      const drift = flying ? place(Math.min(1, progress + 0.02)).x - pilot.x : 0
+      lean = approach(lean, Math.max(-0.3, Math.min(0.3, drift * 0.05)), 900)
+      if (!air) {
+        c.globalAlpha = 0.45
+        c.fillStyle = '#251729'
+        c.beginPath()
+        c.ellipse(bx, by, 15 * factor, 2 * factor, 0, 0, 7)
+        c.fill()
+        c.globalAlpha = 1
+      }
       c.drawImage(
-        pilot,
+        mac({
+          time: t,
+          phase: stroke,
+          air,
+          open,
+          climb: effort * (1 - braking),
+          lean: air ? lean : 0,
+          crouch,
+        }),
         bx - Math.round(sprite.x * factor),
         by - Math.round(sprite.y * factor),
         Math.round(sprite.width * factor),

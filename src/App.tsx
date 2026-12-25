@@ -1,4 +1,4 @@
-import { ascentDuration, displayedAltitude, sceneHeight } from './flightMath'
+import { ascentDuration, sceneHeight } from './flightMath'
 import { cue, unlockSound, isMuted, setMuted } from './sound'
 import { Flight } from './Flight'
 import { practice, type PracticeLog } from './practice'
@@ -69,6 +69,8 @@ export default function App() {
   const gain = result?.depth ?? 0
   const total = day?.total_depth ?? 0
   const duration = ascentDuration(gain)
+  const travelling =
+    screen === 'out' || screen === 'dive' || screen === 'settle'
   const showingPrompt =
     screen === 'prompt' || screen === 'play' || screen === 'out'
   const reset =
@@ -248,8 +250,7 @@ export default function App() {
     const reduced = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
     ).matches
-    let timer = 0,
-      frame = 0
+    let timer = 0
     function after(ms: number, next: Screen) {
       timer = window.setTimeout(() => setScreen(next), reduced ? 0 : ms)
     }
@@ -271,19 +272,14 @@ export default function App() {
       )
     if (screen === 'out') after(520, 'dive')
     if (screen === 'dive') {
-      if (!gain || reduced) {
-        setDepth(total)
-        timer = window.setTimeout(() => setScreen('settle'), 1100)
-      } else {
-        const then = performance.now()
-        function tick(now: number) {
-          const t = Math.min(1, Math.max(0, (now - then) / duration))
-          setDepth(displayedAltitude(total, gain, t))
-          if (t === 1) setScreen('settle')
-          else frame = requestAnimationFrame(tick)
-        }
-        frame = requestAnimationFrame(tick)
-      }
+      // The flight animates itself. Only its end matters here.
+      timer = window.setTimeout(
+        () => {
+          setDepth(total)
+          setScreen('settle')
+        },
+        !gain || reduced ? 1100 : duration,
+      )
     }
     if (screen === 'settle') {
       // The answer response already carries the next live question. Let the
@@ -307,7 +303,6 @@ export default function App() {
       )
     }
     return () => {
-      cancelAnimationFrame(frame)
       window.clearTimeout(timer)
     }
   }, [screen, index, gain, duration, total])
@@ -341,8 +336,8 @@ export default function App() {
     >
       <Flight
         mode={screen}
-        height={sceneHeight(depth)}
-        gain={gain}
+        from={travelling ? total - gain : depth}
+        to={travelling ? total : depth}
         tier={result?.tier}
       />
       <button

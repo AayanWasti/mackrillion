@@ -131,14 +131,22 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t
 type Feather = { x: number; y: number; dx: number; dy: number; length: number }
 // Feathers hang off a two-part arm, so the wrist folds on the way up and the
 // whole fan opens to push on the way down.
-function wing(side: number, phase: number, lean: number, y: number) {
+// `open` runs from folded against the body to fully spread.
+function wing(
+  side: number,
+  phase: number,
+  lean: number,
+  y: number,
+  open: number,
+) {
   const pose = wingPose(phase)
-  const arm = pose.arm + side * lean,
-    hand = pose.hand + side * lean
+  const arm = mix(-1.2, pose.arm + side * lean, open),
+    hand = mix(-1.5, pose.hand + side * lean, open),
+    size = mix(0.5, 1, open)
   const shoulder = { x: side < 0 ? 29 : 42, y: y + 3 }
   const wrist = {
-    x: shoulder.x + side * Math.cos(arm) * 11 * pose.reach,
-    y: shoulder.y - Math.sin(arm) * 11 * pose.reach,
+    x: shoulder.x + side * Math.cos(arm) * 11 * pose.reach * size,
+    y: shoulder.y - Math.sin(arm) * 11 * pose.reach * size,
   }
   const feathers: Feather[] = []
   const add = (x: number, y: number, angle: number, length: number) =>
@@ -147,7 +155,7 @@ function wing(side: number, phase: number, lean: number, y: number) {
       y,
       dx: side * Math.cos(angle),
       dy: -Math.sin(angle),
-      length,
+      length: length * size,
     })
   const down = -1.5
   const inner = Math.max(down, hand - 1.25)
@@ -163,8 +171,8 @@ function wing(side: number, phase: number, lean: number, y: number) {
   for (let i = 0; i < 7; i++) {
     const u = i / 6
     add(
-      wrist.x + side * Math.cos(hand) * 8 * u,
-      wrist.y - Math.sin(hand) * 8 * u,
+      wrist.x + side * Math.cos(hand) * 8 * u * size,
+      wrist.y - Math.sin(hand) * 8 * u * size,
       Math.max(down, mix(inner, hand, u)),
       mix(12, 15, u),
     )
@@ -174,8 +182,8 @@ function wing(side: number, phase: number, lean: number, y: number) {
     [
       wrist,
       {
-        x: wrist.x + side * Math.cos(hand) * 9,
-        y: wrist.y - Math.sin(hand) * 9,
+        x: wrist.x + side * Math.cos(hand) * 9 * size,
+        y: wrist.y - Math.sin(hand) * 9 * size,
       },
     ],
   ]
@@ -236,29 +244,35 @@ export type Pose = {
   // Position in the wing stroke, from 0 to 1. Accumulated by the caller, so
   // the beat can change speed without skipping.
   phase: number
+  // Feet off the ground.
   air: boolean
+  // Wings, from folded to spread.
+  open: number
   climb: number
   lean: number
   crouch: number
 }
-export function mac({ time, phase, air, climb, lean, crouch }: Pose) {
+export function mac({ time, phase, air, open, climb, lean, crouch }: Pose) {
   pen.setTransform(1, 0, 0, 1, 0, 0)
   pen.clearRect(0, 0, frame.width, frame.height)
   pen.translate(frame.x - 36, frame.y - 40)
   const y =
-    20 + Math.round(crouch * 3) + (air ? 0 : Math.round(Math.sin(time * 0.003)))
+    20 + Math.round(crouch * 4) + (air ? 0 : Math.round(Math.sin(time * 0.003)))
   if (air) {
     scarf(26, y - 1, phase, climb)
     const sway = Math.round(lean * -6)
     stamp(tail, 28 + sway, y + 11)
     for (const x of [30, 37])
       stamp(climb > 0.35 ? trailing : dangling, x + sway, y + 12)
-    wing(1, phase, lean, y)
-    wing(-1, phase, lean, y)
+    wing(1, phase, lean, y, open)
+    wing(-1, phase, lean, y, open)
   } else {
     stamp(['kkk', 'kswkk', 'ksswwkk', ' ksswwkk', '  kkkkkk'], 20, y + 7)
     for (const x of [29, 37]) stamp(standing, x, 32)
-    stamp(folded, 38, y + 2)
+    if (open > 0.08) {
+      wing(1, phase, 0, y, open)
+      wing(-1, phase, 0, y, open)
+    } else stamp(folded, 38, y + 2)
   }
   stamp(jersey, 26, y)
   stamp(
@@ -272,7 +286,7 @@ export function mac({ time, phase, air, climb, lean, crouch }: Pose) {
       17,
       y - 2,
     )
-    stamp(folded, 22, y + 2)
+    if (open <= 0.08) stamp(folded, 22, y + 2)
   }
   // Chin up and leaning into the turn while climbing.
   stamp(

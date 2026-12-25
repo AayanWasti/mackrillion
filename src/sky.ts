@@ -48,46 +48,7 @@ function cloud(seed: number) {
   }
   return c.canvas
 }
-function city() {
-  const c = surface(960, 190),
-    r = seeded(42)
-  for (let i = 0; i < 960; i++) {
-    c.fillStyle = '#758ba5'
-    c.fillRect(
-      i,
-      90 + Math.sin(i * 0.03) * 10 + Math.sin(i * 0.012) * 12 + r() * 3,
-      1,
-      115,
-    )
-  }
-  for (let j = 0; j < 2; j++)
-    for (let x = 0; x < 960;) {
-      const w = Math.floor(9 + 26 * r()),
-        y = Math.floor(88 + j * 17 - r() * 62)
-      c.fillStyle = j ? '#475c76' : '#6c849e'
-      c.fillRect(x, y, w, 180)
-      c.fillRect(x + 3, y - 4, w / 2, 5)
-      if (r() < 0.32) c.fillRect(x + 5, y - 19, 1, 18)
-      c.fillStyle = '#ffffff30'
-      c.fillRect(x, y, w * 0.32, 140)
-      for (let a = x + 2; a < x + w - 2; a += 5)
-        for (let b = y + 3; b < 135; b += 5) {
-          c.fillStyle = r() < 0.1 ? '#ffdc8a' : '#23395e88'
-          c.fillRect(a, b, 3, 2)
-        }
-      x += w + Math.round(r() * 5)
-    }
-  for (let i = 0; i < 960; i++) {
-    const y = 120 + 9 * Math.sin(i * 0.043) + r() * 8
-    c.fillStyle = '#296055'
-    c.fillRect(i, y, 1, 85)
-    c.fillStyle = '#83a46b'
-    c.fillRect(i, y, 1, 4 + r() * 4)
-  }
-  return c.canvas
-}
-const banks = [cloud(423), cloud(87), cloud(758)],
-  skyline = city()
+const banks = [cloud(423), cloud(87), cloud(758)]
 const night = ['101338', '373872', 'b3839d']
 const dusk = ['654d92', 'e88182', 'ffda8c']
 const blue = ['3179ba', '76b6df', 'fff1cc']
@@ -97,7 +58,8 @@ export function sky(
   h: number,
   t: number,
   s: Scene,
-  ground: number,
+  // Pixels the camera has climbed. Clouds slide down by a share of it.
+  climbed: number,
 ) {
   const { width: w, height: v } = c.canvas
   const dark = s.phase === 'night',
@@ -168,21 +130,6 @@ export function sky(
     c.fill()
   }
   c.globalAlpha = 1
-  const cityY = Math.min(ground - v * 0.42, v * (0.46 + (h - 1000) * 0.00054))
-  if (cityY < v && cityY > -v) {
-    c.globalAlpha = 0.76 * ease(h / 740)
-    for (let x = 0; x < w; x += Math.round(v * 2.42))
-      c.drawImage(
-        skyline,
-        x,
-        Math.round(cityY),
-        Math.round(v * 2.42),
-        Math.round(v * 0.48),
-      )
-    c.fillStyle = '#305652'
-    c.fillRect(0, Math.round(cityY + v * 0.46), w, v)
-    c.globalAlpha = 1
-  }
   return (front: boolean) => {
     const count = front ? 5 : 14
     for (let i = 0; i < count; i++) {
@@ -192,7 +139,9 @@ export function sky(
           (w + size)) -
         size
       const y =
-        ((i * 0.618 * v + h * (front ? 0.39 : 0.075) + v * 0.08) %
+        ((i * 0.618 * v +
+          climbed * (front ? 1.35 : 0.1 + (i % 4) * 0.09) +
+          v * 0.08) %
           (v + size * 0.4)) -
         size * 0.4
       const thick = ease(p - 2) * ease(5 - p)

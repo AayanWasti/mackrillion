@@ -637,3 +637,59 @@ dialog input:focus-visible {
     font-size: 15px;
   }
 }
+
+/* The results use the same pixel lettering. Jersey is narrow and light, so it
+   runs a little larger than the text it replaces. */
+.recap p,
+.countdown,
+.result-list {
+  font-family: Jersey, monospace;
+  letter-spacing: 0.02em;
+}
+.recap p,
+.recap .countdown {
+  font-size: clamp(16px, 2.5cqh, 21px);
+  line-height: 1.15;
+  color: #f1d9b4;
+}
+.recap .countdown {
+  color: var(--gold);
+}
+.result-list {
+  font-size: min(clamp(17px, 2.8cqh, 23px), 4.5vw);
+  line-height: 1.1;
+}
+.result-list strong,
+.result-list b {
+  font-size: 1em;
+  font-weight: 400;
+}
+.result-list strong {
+  color: #fff3ce;
+}
+.result-list small {
+  font-size: 0.88em;
+  color: #e3b98f;
+}
+.result-list b {
+  color: var(--gold);
+  white-space: nowrap;
+}
+@container (max-height: 650px) {
+  .recap p,
+  .recap .countdown {
+    font-size: 15px;
+  }
+  .result-list {
+    font-size: min(16px, 4.5vw);
+  }
+}
+@container (height < 510px) {
+  .recap p,
+  .recap .countdown {
+    font-size: 14px;
+  }
+  .result-list {
+    font-size: 15px;
+  }
+}
