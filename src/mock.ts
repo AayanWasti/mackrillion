@@ -115,7 +115,7 @@ function day(action = 'status', id?: string, index?: number, answer?: string) {
     d = s.day!,
     p = s.profile
   d.server_time = iso()
-  if (id && id !== d.dive_id) throw Error('Dive changed. Refresh your status.')
+  if (id && id !== d.dive_id) throw Error('Flight changed. Refresh your status.')
   const q = d.questions.find((q) => ['ready', 'open'].includes(q.status))
   if (!q || !p) return d
   if (action === 'start' && q.status === 'ready') {
@@ -210,7 +210,7 @@ export const mock: Service = {
   timeoutQuestion: async (id, i) => day('timeout', id, i),
   getDiveResults: async (id) => {
     const s = state()
-    if (!s.log || s.day?.dive_id !== id) throw Error('Dive unavailable.')
+    if (!s.log || s.day?.dive_id !== id) throw Error('Flight unavailable.')
     return s.log
   },
   getDailyLeaderboard: async () => leaders(),

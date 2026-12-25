@@ -1,0 +1,715 @@
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+#root {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100dvh;
+  container-type: size;
+}
+.page,
+.content,
+.home {
+  height: 100%;
+  position: relative;
+}
+.page {
+  overflow: hidden;
+  isolation: isolate;
+  --height: 85cqh;
+  --wine: #681434;
+  --ink: #230f28;
+  --gold: #ffd777;
+}
+.flight {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  image-rendering: pixelated;
+  z-index: -2;
+}
+.page:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(
+      #120d373d,
+      transparent 28%,
+      transparent 63%,
+      #1d1028af 91%,
+      #150c24ed
+    ),
+    repeating-linear-gradient(transparent 0 2px, #3012300a 2px 3px);
+}
+.home header {
+  padding-top: max(5cqh, 30px);
+}
+h1 {
+  font-size: min(19vw, 14cqh, 146px);
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.07em #32102a;
+  text-shadow:
+    0 0.055em #9d2247,
+    0 0.098em #421433,
+    0.055em 0.1em #251129;
+}
+.edition {
+  display: table;
+  margin: 1.7cqh auto 0;
+  padding: 0.18em 0.85em 0.25em;
+  background: #721939;
+  color: #fff2ca;
+  font-size: clamp(16px, 3.4cqh, 32px);
+  border-block: 2px solid #ffd577;
+  box-shadow: 0 3px #351329;
+}
+.menu {
+  width: min(92vw, 474px);
+  display: grid;
+  grid-template-columns: 1.18fr 1fr;
+  gap: 1.5cqh 14px;
+  position: absolute;
+  top: 71%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+}
+.menu > .primary,
+.guest-flight {
+  padding: 1.4cqh 3px 1.7cqh;
+  font:
+    clamp(21px, 3.85cqh, 38px)/1 Jersey,
+    monospace;
+}
+
+.guest-flight,
+nav button,
+.actions button:not(.primary),
+.sound-switch {
+  color: #fff3ce;
+  background: linear-gradient(#872143, #5c1536);
+  border: 2px solid #ffda81;
+  box-shadow:
+    0 0 0 3px #27132b,
+    0 6px #27132b,
+    inset 0 -4px #470f2f,
+    inset 0 3px #b34758;
+  border-radius: 0;
+}
+nav {
+  margin: 4px 0 0;
+  gap: 12px;
+  grid-column: 1/-1;
+}
+nav button {
+  flex: 1;
+  font-size: clamp(17px, 2.85cqh, 25px);
+  padding: 0.75cqh 1px 1cqh;
+  white-space: nowrap;
+}
+nav button:nth-child(2) {
+  flex: 1.25;
+}
+.menu .countdown {
+  grid-column: 1/-1;
+  grid-row: 3;
+  margin: 0;
+  text-shadow: 0 2px #24122d;
+  font-weight: bold;
+}
+.primary:hover,
+.guest-flight:hover,
+.sound-switch:hover {
+  filter: brightness(1.15);
+}
+button:active {
+  translate: 0 2px;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+.sound-switch {
+  right: 14px;
+  top: 14px;
+}
+.demo {
+  right: 64px;
+  top: 10px;
+}
+footer {
+  position: absolute;
+  text-align: center;
+  width: 100%;
+  bottom: 1cqh;
+  color: #ffe8cf;
+  pointer-events: none;
+}
+.page:not(.mode-home) footer {
+  display: none;
+}
+.mode-intro .home,
+.mode-out .game {
+  animation: away 0.4s both;
+  pointer-events: none;
+}
+@keyframes away {
+  to {
+    opacity: 0;
+    scale: 0.87;
+    translate: 0 18px;
+  }
+}
+.game,
+.results,
+.award {
+  position: absolute;
+  left: 72%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(49vw, 520px);
+  padding: min(3.4cqh, 30px);
+  background: linear-gradient(140deg, #411933f9, #221328fc);
+  border: 3px solid #efba64;
+  box-shadow:
+    0 0 0 4px #271028,
+    0 8px #250f25,
+    inset 0 0 0 4px #6e253e;
+  overflow-wrap: anywhere;
+}
+.game-meta,
+.timer,
+.eyebrow {
+  font-size: clamp(19px, 3.3cqh, 29px);
+}
+.game h2 {
+  font-size: min(4.9cqh, 4.25vw, 42px);
+  margin: 2cqh 0 3cqh;
+  line-height: 1.02;
+  text-wrap: pretty;
+}
+.game progress {
+  height: 6px;
+  display: block;
+  margin-top: 9px;
+  border: none;
+  background: #68435c;
+}
+progress::-webkit-progress-bar {
+  background: #68435c;
+}
+progress::-webkit-progress-value {
+  background: #ffcb58;
+}
+.game .primary,
+.actions .primary {
+  font-size: clamp(21px, 3.9cqh, 34px);
+  padding: 1.5cqh 5px 1.9cqh;
+}
+.game input {
+  padding: min(1.6cqh, 14px);
+  margin: 6px 0 2.6cqh;
+}
+input[aria-invalid='true'] {
+  outline: 3px solid #ff7975;
+  outline-offset: 3px;
+}
+.urgent {
+  color: #ff9289;
+}
+.segments {
+  margin: 1.45cqh 0 2cqh;
+}
+.category {
+  font-size: clamp(13px, 2cqh, 17px);
+}
+.award {
+  top: 21%;
+  left: 51%;
+  text-align: center;
+  width: max-content;
+  max-width: 85vw;
+  padding: 1.6cqh 4vw;
+  color: var(--gold);
+  font:
+    clamp(26px, 5cqh, 55px)/1 Jersey,
+    monospace;
+  animation: appear 0.22s both;
+}
+.award span {
+  display: block;
+  font-size: 0.63em;
+  color: #fff3d1;
+}
+.award span:last-child {
+  color: #ffc1a0;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    scale: 0.95;
+  }
+}
+.altitude {
+  position: absolute;
+  left: 1.2%;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 62%;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: space-between;
+  align-items: center;
+  color: #fff0bc;
+  font:
+    clamp(21px, 3.4cqh, 34px)/1 Jersey,
+    monospace;
+  filter: drop-shadow(1px 2px #220e22);
+}
+.altitude small,
+.altitude span {
+  padding: 4px 7px;
+  background: #28112bdd;
+  white-space: nowrap;
+}
+.altitude small {
+  font-size: 17px;
+}
+.altitude span {
+  color: #ffdb72;
+  order: -1;
+  position: absolute;
+  top: 100%;
+  border: 2px solid #e7ad55;
+}
+.altitude div {
+  flex: 1;
+  width: 13px;
+  position: relative;
+  background: repeating-linear-gradient(
+    #ffd983 0 2px,
+    #25132dce 2px calc(100% / 7)
+  );
+  border: 2px solid #ffe5a8;
+}
+.altitude i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #ffbb49;
+}
+.altitude i:after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -7px;
+  width: 23px;
+  height: 7px;
+  background: #fff2ae;
+  box-shadow: 0 0 0 2px #721639;
+}
+.results {
+  animation: appear 0.55s both;
+  padding: min(2.5cqh, 24px);
+  text-align: center;
+}
+.results h2 {
+  margin: 0;
+}
+.score {
+  font:
+    min(7cqh, 64px)/1 Jersey,
+    monospace;
+  color: var(--gold);
+}
+.recap .countdown {
+  margin: 0;
+}
+.result-list {
+  margin: 1.5cqh 0 2.6cqh;
+  font-size: clamp(12px, 2.1cqh, 17px);
+}
+.result-list > div {
+  border-top: 1px solid #74405a;
+  padding: 0.55cqh 0;
+  text-align: left;
+}
+.result-list div div {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  align-items: baseline;
+}
+.result-list small {
+  color: #ecd0cf;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.result-list strong,
+.result-list b {
+  white-space: nowrap;
+}
+.result-list b {
+  color: #ffda7d;
+}
+dialog,
+dialog.leaderboard[open] {
+  background: #2b162e;
+  border-color: #ffc66d;
+  scrollbar-color: #e4ad5e #261224;
+}
+dialog button:not(.primary),
+dialog button.guest,
+dialog .tabs button {
+  background: #501d39;
+  color: #ffebc5;
+  border-color: #c2755f;
+}
+.ranks th,
+.ranks thead th {
+  background: #602440;
+}
+dialog .ranks {
+  scrollbar-color: #e4ad5e #261224;
+}
+@container (width < 760px) or (aspect-ratio <= 1.05) {
+  .game,
+  .results {
+    width: min(92vw, 525px);
+    left: 50%;
+    top: 61%;
+    padding: min(2.8cqh, 23px);
+  }
+  .game h2 {
+    font-size: min(4.45cqh, 8vw, 39px);
+  }
+  .altitude {
+    top: 2%;
+    height: 19%;
+    left: auto;
+    right: 15%;
+    transform: none;
+  }
+  .altitude span {
+    font-size: 22px;
+  }
+  .altitude small {
+    font-size: 14px;
+  }
+  .results {
+    padding: 1.7cqh 4vw;
+    top: 62%;
+  }
+  .result-list > div {
+    padding: 0.3cqh 0;
+  }
+  .result-list {
+    font-size: clamp(12px, 1.92cqh, 16px);
+  }
+  .recap p,
+  .countdown {
+    font-size: clamp(11px, 1.75cqh, 14px);
+  }
+  .menu nav button {
+    font-size: min(5.6vw, 23px);
+  }
+}
+@container (max-height:650px) {
+  .menu {
+    top: 70%;
+  }
+  .home header {
+    padding-top: 25px;
+  }
+  .game h2 {
+    font-size: min(4.65cqh, 7vw);
+    margin: 1.25cqh 0 1.9cqh;
+  }
+  .game input {
+    padding: 1cqh;
+    margin-bottom: 2cqh;
+  }
+  .segments {
+    margin: 1cqh 0;
+  }
+  .results .actions {
+    gap: 10px;
+  }
+  .results .actions button:not(.primary) {
+    padding: 3px;
+    font-size: 17px;
+  }
+  .results .actions .primary {
+    padding: 6px;
+  }
+  .recap p,
+  .countdown {
+    font-size: 11px;
+    line-height: 1.1;
+  }
+  .result-list {
+    margin: 1cqh 0 2cqh;
+    line-height: 1.22;
+    font-size: 12px;
+  }
+  .result-list > div {
+    padding: 0.28cqh 0;
+  }
+  footer {
+    font-size: 10px;
+    bottom: 0;
+  }
+}
+@container (height < 510px) {
+  .home header {
+    padding-top: 10px;
+  }
+  .menu {
+    width: min(94vw, 660px);
+    grid-template-columns: 1fr 1fr 2.4fr;
+    top: 75%;
+  }
+  .menu > nav {
+    grid-column: 3;
+    grid-row: 1;
+    margin: 0;
+  }
+  .menu .countdown {
+    grid-row: 2;
+    font-size: 11px;
+  }
+  .menu nav button,
+  .menu > .primary,
+  .guest-flight {
+    font-size: 18px;
+  }
+  footer {
+    display: none;
+  }
+  .game,
+  .results {
+    padding: 11px;
+    top: 51%;
+  }
+  .game h2 {
+    font-size: clamp(17px, 5.9cqh, 26px);
+    line-height: 1;
+    margin: 2cqh 0;
+  }
+  .game label,
+  .category {
+    font-size: 12px;
+  }
+  .game .primary,
+  .game input {
+    padding: 5px;
+    margin-top: 3px;
+  }
+  .game .primary {
+    font-size: 20px;
+  }
+  .game progress {
+    margin-top: 3px;
+    height: 4px;
+  }
+  .game .segments div {
+    height: 4px;
+  }
+  .altitude {
+    left: 5px;
+    right: auto;
+    top: 14%;
+    height: 59%;
+    transform: none;
+  }
+  .altitude small,
+  .altitude span {
+    font-size: 14px;
+  }
+  .sound-switch {
+    top: 5px;
+    right: 6px;
+    height: 26px;
+    width: 29px;
+  }
+  .score {
+    font-size: 24px;
+  }
+  .eyebrow {
+    font-size: 17px;
+  }
+  .results .actions {
+    display: flex;
+    gap: 8px;
+  }
+  .results .actions button {
+    flex: 1;
+    font-size: 16px !important;
+    padding: 4px 0 !important;
+  }
+  .result-list > div {
+    padding: 0;
+  }
+  .result-list {
+    margin: 4px 0 8px;
+    line-height: 1.2;
+  }
+}
+@container (height < 510px) and (aspect-ratio > 1.45) {
+  .game,
+  .results {
+    width: 49vw;
+    left: 72%;
+  }
+}
+@container (height < 510px) and (aspect-ratio <= 1.45) {
+  .game,
+  .results {
+    top: 56%;
+  }
+  .altitude {
+    top: 1%;
+    height: auto;
+    left: 3%;
+    flex-direction: row;
+    gap: 10px;
+  }
+  .altitude div {
+    width: 10px;
+    height: 22px;
+  }
+  .altitude span {
+    position: static;
+  }
+  .menu {
+    grid-template-columns: 1fr 1fr;
+  }
+  .menu > nav {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .menu .countdown {
+    display: none;
+  }
+  h1 {
+    font-size: min(14vw, 14cqh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.page:not(.mode-home) .demo {
+  display: none;
+}
+@container (max-width:540px) {
+  .menu > .primary,
+  .guest-flight {
+    font-size: clamp(19px, 6.25vw, 28px);
+  }
+  .menu:has(.countdown) .primary {
+    font-size: 5vw;
+  }
+  .altitude {
+    right: 9%;
+  }
+}
+@container (max-width:540px) and (height >= 510px) {
+  .altitude {
+    top: 6%;
+    height: 15%;
+  }
+}
+@container (width < 760px) or (aspect-ratio <= 1.05) {
+  .award {
+    left: 39%;
+    top: 19%;
+    max-width: 67vw;
+    font-size: min(4.5cqh, 8vw);
+  }
+  .award span {
+    font-size: 0.66em;
+  }
+  .altitude {
+    top: max(49px, 6cqh);
+    height: 13cqh;
+    right: 8vw;
+  }
+  .altitude small {
+    font-size: 14px;
+  }
+  .altitude span {
+    font-size: 18px;
+  }
+}
+@container (height < 510px) {
+  .award {
+    left: 51%;
+    top: 21%;
+    max-width: 66vw;
+    font-size: 24px;
+    padding: 5px 12px;
+  }
+  .altitude {
+    right: auto;
+    left: 6px;
+    top: 12%;
+    height: 56%;
+  }
+}
+@container (height < 510px) and (aspect-ratio <= 1.45) {
+  .altitude {
+    top: 1%;
+    height: auto;
+    left: 3%;
+  }
+  .award {
+    top: 26%;
+  }
+}
+@container (height < 660px) and (width < 540px) {
+  .menu:has(.countdown) {
+    top: 69.8%;
+  }
+  .menu:has(.countdown) .countdown {
+    font-size: 11px;
+  }
+  .page:has(.menu .countdown) footer {
+    display: none;
+  }
+}
+@container (width < 760px) and (height >= 510px) {
+  .altitude {
+    top: max(52px, 7cqh);
+    height: 12cqh;
+  }
+}
+@container (width <= 360px) {
+  .result-list strong {
+    font-size: 11px;
+  }
+  .result-list > div,
+  .result-list div div {
+    gap: 4px;
+  }
+  .result-list small {
+    font-size: 11px;
+  }
+  .sound-switch {
+    right: 7px;
+    top: 7px;
+  }
+  .demo {
+    right: 50px;
+  }
+}

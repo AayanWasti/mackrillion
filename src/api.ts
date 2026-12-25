@@ -123,7 +123,12 @@ export const api = new Proxy({} as Api, {
                   : e instanceof Error &&
                       code === 'NETWORK' &&
                       !/fetch|network|load failed/i.test(e.message)
-                    ? e.message
+                    ? e.message.replace(
+                        /\bdives?\b/gi,
+                        (word) =>
+                          (word[0] === 'D' ? 'Flight' : 'flight') +
+                          (word.length === 5 ? 's' : ''),
+                      )
                     : 'Could not connect. Please retry.'
         return { data: null, error: { code, message } }
       }

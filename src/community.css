@@ -192,142 +192,6 @@ dialog dl div,
   font-size: 14px;
   margin: 3px 0;
 }
-.recap .sub {
-  width: 126px !important;
-}
-@container (max-height:740px) {
-  .recap .sub,
-  footer {
-    display: none;
-  }
-  .menu {
-    margin-top: calc(var(--height) * -0.13);
-  }
-  .recap .countdown {
-    margin: 0;
-  }
-  .results .actions .primary {
-    font-size: 22px;
-    padding: 9px;
-  }
-  .results .actions {
-    gap: 10px 4px;
-  }
-}
-@container (max-width:735px) and (height>500px) {
-  .results {
-    gap: 8px;
-    padding: 14px;
-  }
-  .results .actions {
-    grid-template-columns: 1fr 1fr;
-  }
-  .result-list > div {
-    padding: clamp(3px, calc(2.5cqh - 12px), 10px) 0;
-  }
-  .recap p,
-  .countdown {
-    font-size: 13px;
-  }
-}
-@container (max-height:620px) {
-  .menu {
-    margin-top: calc(var(--height) * -0.15);
-  }
-  .menu > .primary {
-    padding: 9px;
-    font-size: 23px;
-  }
-  .recap .eyebrow {
-    font-size: 20px;
-  }
-  .results .score {
-    font-size: 36px;
-  }
-  .result-list > div {
-    padding: 3px 0;
-  }
-  .results .actions button:not(.primary) {
-    font-size: 17px;
-  }
-  .recap p,
-  .countdown {
-    font-size: 12px;
-    margin: 0;
-  }
-}
-@container (max-height:550px) {
-  .result-list strong,
-  .result-list small {
-    display: inline;
-    font-size: 12px;
-  }
-  .result-list small:before {
-    content: ' · ';
-  }
-  .result-list div div {
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    overflow: hidden;
-  }
-  .result-list > div {
-    padding: 4px 0;
-  }
-}
-@container (max-height:500px) {
-  .menu {
-    display: grid;
-    grid-template-columns: 1fr 1.4fr;
-    gap: 5px;
-    width: 96%;
-    align-items: center;
-  }
-  .menu nav {
-    margin: 0;
-    gap: 3px;
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .menu .countdown {
-    grid-column: 1/-1;
-  }
-  .menu button {
-    padding: 6px 3px;
-    font-size: 16px;
-  }
-  .results .actions {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-  }
-  .results .actions button {
-    width: 100%;
-  }
-  .results .actions .primary {
-    font-size: 18px;
-    padding: 7px;
-    margin-bottom: 5px;
-  }
-}
-@container (max-height:500px) and (max-width:530px) {
-  .menu {
-    display: block;
-    margin-top: calc(var(--height) * -0.2);
-  }
-  .menu nav {
-    margin-top: 8px;
-  }
-  .menu > .primary {
-    font-size: 17px;
-  }
-  .menu .countdown {
-    margin-top: 4px;
-  }
-  .recap p,
-  .countdown {
-    font-size: 10px;
-  }
-}
 @media (max-width: 420px), (max-height: 480px) {
   dialog {
     padding: 12px;
@@ -343,39 +207,13 @@ dialog dl div,
     padding: 6px !important;
   }
 }
-@container (max-height:310px) {
-  .results {
-    padding: 8px;
-    gap: 2px 3%;
-  }
-  .results .actions {
-    gap: 3px;
-  }
-  .results .actions button:not(.primary) {
-    padding: 3px;
-    font-size: 15px;
-  }
-  .results .score {
-    font-size: 26px;
-  }
-  .recap .eyebrow {
-    font-size: 16px;
-  }
-  .recap p,
-  .countdown {
-    line-height: 1.1;
-  }
-  .result-list > div {
-    padding: 2px 0;
-  }
-}
 .mode-play .game {
   animation: promptIn 0.26s ease-out;
 }
 @keyframes promptIn {
   from {
     opacity: 0.25;
-    transform: translateY(10px) scale(0.95);
+    transform: translate(-50%, -48%) scale(0.95);
   }
 }
 .mode-prompt .game {
@@ -657,50 +495,36 @@ dialog.leaderboard[open] {
   color: #c7e5ef;
   background: #06233dcc;
   padding: 2px 5px;
-  font: 11px system-ui, sans-serif;
+  font:
+    11px system-ui,
+    sans-serif;
 }
 @container (max-width: 540px) {
-  .weather-credit { top: 4px; left: 5px; right: auto; bottom: auto; }
+  .weather-credit {
+    top: 4px;
+    left: 5px;
+    right: auto;
+    bottom: auto;
+  }
 }
-
-/* Keep the two ways to play together, including on short screens. */
-.menu {
-  display: grid;
-  grid-template-columns: 1.25fr 1fr;
-  gap: 0 12px;
-  align-items: stretch;
-}
-.menu > .primary { width:100%; font-size:clamp(21px, 3.6cqh, 34px); padding-inline:4px }
-.menu > nav, .menu > .countdown {grid-column:1/-1; grid-row:auto}
-.guest-dive {
-  font:clamp(20px,3.2cqh,29px)/1 Jersey,monospace;
-  color:#dbffef;
-  background:#083349;
-  border:2px solid #7bddda;
-  box-shadow:0 0 0 3px #071b31,inset 0 -5px #061e34,0 7px #051429;
-  padding:6px;
-}
-.guest-dive:hover,.sound-switch:hover{background:#105269}
 .sound-switch {
-  z-index:3;
-  position:absolute;right:6px;top:5px;
-  width:36px;height:34px;
-  display:grid;place-items:center;
-  color:#ffda89;background:#061f35ed;border:1px solid #75c6c8;border-radius:4px;
-  padding:0;
+  z-index: 3;
+  position: absolute;
+  right: 6px;
+  top: 5px;
+  width: 36px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  color: #ffda89;
+  background: #061f35ed;
+  border: 1px solid #75c6c8;
+  border-radius: 4px;
+  padding: 0;
 }
-.sound-switch[aria-pressed=false]{color:#a4ccda}
-.demo {right:48px}
-@container (max-height:500px) and (min-width:531px) {
-  .menu {grid-template-columns:1fr .9fr 2fr;gap:5px 10px}
-  .menu > nav{grid-column:3;grid-row:1}
-  .menu > .primary,.menu > .guest-dive{font-size:17px}
+.sound-switch[aria-pressed='false'] {
+  color: #a4ccda;
 }
-@container (max-width:380px) or (max-height:500px) {
-  .menu > .primary,.menu > .guest-dive{font-size:18px}
-  .menu > .countdown{margin-top:8px}
-}
-@container (max-width:540px) {
-  .sound-switch {width:30px;height:29px;right:4px;top:3px}
-  .demo {right:38px}
+.demo {
+  right: 48px;
 }

@@ -80,7 +80,7 @@ export function Player({
   return (
     <Modal
       title={
-        edit ? (p ? 'Edit profile' : 'Choose your username') : 'Diver profile'
+        edit ? (p ? 'Edit profile' : 'Choose your username') : 'Pilot profile'
       }
       close={busy ? undefined : close}
     >
@@ -145,7 +145,7 @@ export function Player({
             access.
           </p>
           <button className="primary" disabled={busy}>
-            {busy ? 'Saving…' : p ? 'Save changes' : 'Start dive'}
+            {busy ? 'Saving…' : p ? 'Save changes' : 'Take Flight'}
           </button>
           {!p && (
             <div className="guest-choice">
@@ -155,7 +155,7 @@ export function Player({
                 className="guest"
                 onClick={guest}
               >
-                Play as guest
+                Play as Guest
               </button>
               <small>Unranked practice · No profile or saved progress</small>
             </div>
@@ -171,8 +171,8 @@ export function Player({
                 'Daily streak': p.streak + ' days',
                 'Longest streak': p.longest + ' days',
                 'Personal best': p.best + ' m',
-                'Dives completed': p.count,
-                'Average depth': p.average + ' m',
+                'Flights completed': p.count,
+                'Average altitude': p.average + ' m',
                 'Daily rank': p.rank ? '#' + p.rank : 'Unranked',
               }).map(([k, v]) => (
                 <div key={k}>
@@ -184,7 +184,7 @@ export function Player({
             <button className="primary" onClick={() => setEdit(true)}>
               Edit profile
             </button>
-            <h3>Recent dives</h3>
+            <h3>Recent flights</h3>
             {failed
               ? 'History unavailable.'
               : !history
@@ -196,7 +196,7 @@ export function Player({
                         <b>{h.depth} m</b>
                       </div>
                     ))
-                  : 'No dives yet.'}
+                  : 'No flights yet.'}
           </>
         )
       )}
@@ -251,9 +251,9 @@ export function Leaders({ close }: { close: () => void }) {
       <p>
         {
           [
-            'Today’s depth',
-            'Total depth this week',
-            'Today’s average depth by faculty',
+            'Today’s altitude',
+            'Total altitude this week',
+            'Today’s average altitude by faculty',
           ][tab]
         }
       </p>
@@ -264,7 +264,11 @@ export function Leaders({ close }: { close: () => void }) {
       ) : !board ? (
         <p role="status">Loading…</p>
       ) : !rows.length && !outside ? (
-        <p>No dives yet.</p>
+        <p>
+          {team
+            ? 'A faculty appears once 5 of its players finish today.'
+            : 'No flights yet.'}
+        </p>
       ) : (
         <div
           className="ranks"
@@ -277,9 +281,9 @@ export function Leaders({ close }: { close: () => void }) {
             <thead>
               <tr>
                 <th>Rank</th>
-                <th>{team ? 'Faculty' : 'Diver / Faculty'}</th>
+                <th>{team ? 'Faculty' : 'Pilot / Faculty'}</th>
                 {team && <th>Players</th>}
-                <th>{team ? 'Avg.' : 'Depth'}</th>
+                <th>{team ? 'Avg.' : 'Altitude'}</th>
               </tr>
             </thead>
             <tbody>
@@ -326,11 +330,11 @@ export function Countdown({ end }: { end: number }) {
   return (
     <small className="countdown">
       {n
-        ? 'Next dive in ' +
+        ? 'Next flight in ' +
           [Math.floor(n / 3600), Math.floor(n / 60) % 60, n % 60]
             .map((x) => String(x).padStart(2, '0'))
             .join(':')
-        : 'New dive available'}
+        : 'New flight available'}
     </small>
   )
 }
@@ -351,15 +355,15 @@ export function Share({ log }: { log: Log | PracticeLog }) {
     }
     const text = [
       'guest' in log
-        ? 'MacKrillion 🌊 Guest dive'
-        : 'MacKrillion 🌊 #' + String(log.number).padStart(3, '0'),
+        ? 'MacKrillion 🪽 Guest flight'
+        : 'MacKrillion 🪽 #' + String(log.number).padStart(3, '0'),
       log.questions
         .map((q) =>
           q.result ? icons[q.result.tier.toLowerCase()] || '🟧' : '⬜',
         )
         .join(''),
       '',
-      '🤿 ' + log.depth.toLocaleString('en-CA') + ' m',
+      '🪶 ' + log.depth.toLocaleString('en-CA') + ' m',
       ...('guest' in log
         ? []
         : [
@@ -370,7 +374,7 @@ export function Share({ log }: { log: Log | PracticeLog }) {
               : '',
           ]),
       '',
-      'Can you beat my dive?',
+      'Can you beat my flight?',
       location.origin + location.pathname,
     ].join('\n')
     try {
