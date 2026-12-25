@@ -582,3 +582,58 @@ dialog .ranks {
     right: 50px;
   }
 }
+
+/* Typed text uses the game's pixel lettering. Stay at 16px or more: iOS zooms
+   the page when a smaller field is focused. */
+.game input,
+dialog input {
+  font-family: Jersey, monospace;
+  color: var(--wine);
+  caret-color: #9d2247;
+  border: 2px solid #efba64;
+  border-radius: 0;
+  box-shadow:
+    0 0 0 3px #27132b,
+    inset 0 4px #e3c593;
+}
+.game input {
+  font-size: clamp(21px, 3.6cqh, 32px);
+  line-height: 1.15;
+}
+dialog input {
+  font-size: 21px;
+  line-height: 1.2;
+}
+.game input::placeholder,
+dialog input::placeholder {
+  color: #8a5a5e;
+  opacity: 1;
+}
+.game input::selection,
+dialog input::selection {
+  background: var(--wine);
+  color: #fff3ce;
+}
+.game input:focus-visible,
+dialog input:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+.game input[aria-invalid='true'] {
+  color: #a3162f;
+  outline-color: #ff7975;
+}
+.game label {
+  font:
+    clamp(17px, 2.6cqh, 23px)/1.1 Jersey,
+    monospace;
+  color: var(--gold);
+}
+@container (height < 510px) {
+  .game input {
+    font-size: 19px;
+  }
+  .game label {
+    font-size: 15px;
+  }
+}
