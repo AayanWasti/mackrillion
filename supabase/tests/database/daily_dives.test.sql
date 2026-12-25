@@ -108,7 +108,7 @@ select is(pg_temp.code(1, format('get_dive_results(%s)', pg_temp.dive(1))), 'DIV
 select is(pg_temp.api(1, format('timeout_question(%s, 0)', pg_temp.dive(1))) #>> '{data,timedOut}', 'false', 'timing out early does nothing');
 select is(pg_temp.code(1, format('timeout_question(%s, 3)', pg_temp.dive(1))), 'INVALID_QUESTION_INDEX', 'cannot time out a later question');
 truncate r; insert into r select pg_temp.answer(1, 0, '  the MUSC! ') -> 'data';
-select is(d - 'dive', '{"correct":true,"answer":"McMaster University Student Centre","rarityTier":"common","rarityLabel":"Common","depthAwarded":100}', 'an alias scores its official answer') from r;
+select is(d - 'dive', '{"correct":true,"answer":"McMaster University Student Centre","rarityTier":"common","rarityLabel":"Common","depthAwarded":100,"suggestion":null}', 'an alias scores its official answer') from r;
 select is(d #>> '{dive,currentQuestion,startsAt}', '2027-03-08T17:00:14.000Z', 'transition before the next question') from r;
 select is(pg_temp.code(1, format('submit_answer(%s, 0, %L)', pg_temp.dive(1), 'o')), 'INVALID_QUESTION_INDEX', 'a question scores once');
 select pg_temp.skip(28.999);

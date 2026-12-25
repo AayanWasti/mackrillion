@@ -12,6 +12,7 @@ The migrations do not change dashboard settings. Steps 2 to 4 are manual.
    3. `supabase/migrations/20261224000000_daily_dives.sql`
    4. `supabase/migrations/20261224200000_username_filter.sql`
    5. `supabase/migrations/20261225060000_singular_plural.sql`
+   6. `supabase/migrations/20261225070000_did_you_mean.sql`
 
    The third replaces the first version of the game. It moves the old tables, with any questions in them, to a schema called `legacy` that the game does not use.
 2. **Turn on anonymous sign-ins** on the [Auth providers page](https://supabase.com/dashboard/project/_/auth/providers).
@@ -57,6 +58,10 @@ join public.daily_game_questions q on q.daily_game_id = g.id and q.question_inde
 join public.accepted_answers a on a.id = private.match_answer(q.question_id, 'your guess')
 where g.game_date = '2027-01-05';
 ```
+
+### Typos
+
+A wrong guess that is one typo away from an answer (two typos in guesses of 10 letters or more) comes back with that answer to confirm. Guesses under five letters, guesses with a digit such as course codes, and guesses equally close to two answers never do, so list common misspellings of those as aliases. To see what a guess would bring up, use the query above with `private.suggest_answer(q.question_id, 'your guess')` in the `select`, and leave out the `accepted_answers` join.
 
 ## Change the rules
 

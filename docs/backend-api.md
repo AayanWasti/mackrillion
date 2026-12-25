@@ -25,7 +25,7 @@ The browser calls 13 functions through the official Supabase client. The server 
 4. Call `getDailyStatus()`. If `diveStatus` is `active`, resume from `dive`. If it is `completed`, show results.
 5. On "Start dive", call `startDailyDive()` and show `currentQuestion`.
 6. Send each answer with `submitAnswer(diveId, questionIndex, answer)`:
-   - `correct: false` means it is not an accepted answer. Let the player try again. Capitals, accents and punctuation are ignored, and the singular and plural of an answer both count.
+   - `correct: false` means it is not an accepted answer. Let the player try again. If `suggestion` is set, ask "Did you mean ...?" first: on a yes, call `submitAnswer()` with that text, and on a no, make no call. Capitals, accents and punctuation are ignored, and the singular and plural of an answer both count.
    - `correct: true` means play the descent for `depthAwarded`, then show `dive.currentQuestion`.
 7. When the countdown reaches zero, call `timeoutQuestion(diveId, questionIndex)`. If `timedOut` is false and that question is still current, call it again after half a second.
 8. When `dive.status` is `completed`, call `getDiveResults(diveId)`.
@@ -59,6 +59,7 @@ The next question's 25 seconds start 4 seconds after the previous one ends (2 se
 | Daily game | Seven questions, the same for everyone. Resets at midnight in Toronto. |
 | Attempts | One dive per account per day. Starting again returns the unfinished dive. |
 | Wrong answers | Up to 30 per question. They change neither the clock nor the depth. |
+| Likely typos | One typo in a guess of 5 to 9 letters, or two in a longer one, returns the official answer as `suggestion`. It never does for guesses with digits, guesses equally close to two answers, or the last allowed guess. The typo counts as a wrong guess, the clock keeps running, and the rarity is not revealed. |
 | Timeout | Adds 0 m and moves on. |
 | Leaving the game | The clock never pauses. Questions time out one after another, so an abandoned dive ends within about 3.5 minutes. |
 | Resuming | A refresh returns to the same question with the same deadline. |
@@ -78,7 +79,7 @@ The next question's 25 seconds start 4 seconds after the previous one ends (2 se
 | `deep_cut` | Deep Cut | 850 m |
 | `one_in_a_mackrillion` | One in a MacKrillion | 1000 m |
 
-Matching ignores capitals, accents, punctuation, spaces and a leading "the", and reads `&` as "and". Any other spelling needs an alias.
+Matching ignores capitals, accents, punctuation, spaces and a leading "the", and reads `&` as "and". Any other spelling needs an alias, or a yes to the suggestion.
 
 ## Functions
 
@@ -211,6 +212,7 @@ An active `Dive`.
     "rarityTier": "common",
     "rarityLabel": "Common",
     "depthAwarded": 100,
+    "suggestion": null,
     "dive": "<Dive>"
   },
   "error": null
@@ -227,11 +229,14 @@ An active `Dive`.
     "rarityTier": null,
     "rarityLabel": null,
     "depthAwarded": 0,
+    "suggestion": null,
     "dive": "<Dive>"
   },
   "error": null
 }
 ```
+
+A likely typo, such as "musc buildng" for a listed "MUSC Building", looks the same except that `suggestion` holds the official answer.
 
 ### `timeoutQuestion(diveId, 1)`
 
