@@ -25,7 +25,7 @@ The browser calls 13 functions through the official Supabase client. The server 
 4. Call `getDailyStatus()`. If `diveStatus` is `active`, resume from `dive`. If it is `completed`, show results.
 5. On "Start dive", call `startDailyDive()` and show `currentQuestion`.
 6. Send each answer with `submitAnswer(diveId, questionIndex, answer)`:
-   - `correct: false` means it is not an accepted answer. Let the player try again.
+   - `correct: false` means it is not an accepted answer. Let the player try again. Capitals, accents and punctuation are ignored, and the singular and plural of an answer both count.
    - `correct: true` means play the descent for `depthAwarded`, then show `dive.currentQuestion`.
 7. When the countdown reaches zero, call `timeoutQuestion(diveId, questionIndex)`. If `timedOut` is false and that question is still current, call it again after half a second.
 8. When `dive.status` is `completed`, call `getDiveResults(diveId)`.

@@ -11,6 +11,7 @@ The migrations do not change dashboard settings. Steps 2 to 4 are manual.
    2. `supabase/migrations/20261223220000_question_timer.sql`
    3. `supabase/migrations/20261224000000_daily_dives.sql`
    4. `supabase/migrations/20261224200000_username_filter.sql`
+   5. `supabase/migrations/20261225060000_singular_plural.sql`
 
    The third replaces the first version of the game. It moves the old tables, with any questions in them, to a schema called `legacy` that the game does not use.
 2. **Turn on anonymous sign-ins** on the [Auth providers page](https://supabase.com/dashboard/project/_/auth/providers).
@@ -37,6 +38,25 @@ update public.daily_games set status = 'published' where game_date = '2027-01-05
 ```
 
 Publishing ahead is safe, because players only receive today's game. Do not edit a game's questions or answers once its day has started.
+
+### Singular and plural
+
+The singular and the plural of every answer and alias both count, so list only one of them. A spelling on the list always wins, and a guess whose other form fits two answers counts for neither. Only the last word changes: `chicken wing` finds `Chicken wings`, but `student centre` does not find `Students Centre`, so add an alias for that.
+
+Course codes and names that end in `s`, such as Texas, are left alone. To add a name that is not a plural, or an unusual plural:
+
+```sql
+insert into private.word_forms (singular, plural) values ('cairns', 'cairns'), ('ox', 'oxen');
+```
+
+To see what a guess would score as on a given day (questions count from 0):
+
+```sql
+select a.display_answer from public.daily_games g
+join public.daily_game_questions q on q.daily_game_id = g.id and q.question_index = 0
+join public.accepted_answers a on a.id = private.match_answer(q.question_id, 'your guess')
+where g.game_date = '2027-01-05';
+```
 
 ## Change the rules
 
@@ -71,7 +91,7 @@ The tests need the [Supabase CLI](https://supabase.com/docs/guides/local-develop
 npx supabase init       # first time only; keep the existing files
 npx supabase start
 npx supabase db reset   # runs the migrations, then loads supabase/seed.sql
-npx supabase test db    # 128 checks
+npx supabase test db    # 300 checks
 bash supabase/tests/concurrency.sh
 ```
 
@@ -85,6 +105,7 @@ To use the frontend with the local database, set `enable_anonymous_sign_ins = tr
 | --- | --- |
 | Migrations on top of the first version, with its data in place | Tested on Postgres 16 |
 | Profiles, gameplay, timing, rankings, streaks, clock changes, permissions | 128 automated checks pass |
+| Username filter; singular and plural answers | 125 and 47 automated checks pass |
 | Simultaneous usernames, starts, answers and guesses | Concurrency test passes |
 | `shared/mackrillion-api.ts` with `@supabase/supabase-js` | Tested through PostgREST 16.8 with a stand-in for Supabase Auth |
 | The hosted Supabase project, its Auth service and the Supabase CLI commands above | **Not tested yet** |
