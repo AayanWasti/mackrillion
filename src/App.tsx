@@ -49,6 +49,7 @@ export default function App() {
     setIndex(0)
     setAnswer('')
     setWrong(false)
+    setOffer(null)
     setRemaining(25)
     setScreen('intro')
   }
@@ -64,6 +65,9 @@ export default function App() {
   const input = useRef<HTMLInputElement>(null)
   const [depth, setDepth] = useState(0)
   const [wrong, setWrong] = useState(false)
+  // The answer on offer after a likely typo: "Did you mean...?"
+  const [offer, setOffer] = useState<string | null>(null)
+  const offeredAt = useRef(0)
   const question = day?.questions[index]
   const result = question?.result
   const gain = result?.depth ?? 0
@@ -134,6 +138,7 @@ export default function App() {
     setIndex(i)
     setAnswer('')
     setWrong(false)
+    setOffer(null)
     setRemaining(
       Math.min(
         25,
@@ -198,6 +203,15 @@ export default function App() {
     }
     setScreen('intro')
   }
+  function confirm() {
+    // A second tap of Enter on the typo must not say yes unseen.
+    if (offer && Date.now() - offeredAt.current > 350) submit(offer)
+  }
+  function decline() {
+    setOffer(null)
+    input.current?.focus({ preventScroll: true })
+    input.current?.select()
+  }
   async function submit(value: string) {
     if (!day || !question || screen !== 'play' || pending.current || error)
       return
@@ -218,11 +232,16 @@ export default function App() {
           await new Promise((done) => setTimeout(done, 500))
           return
         }
-        cue('miss')
-        setWrong(true)
         const field = input.current
         field?.focus({ preventScroll: true })
         field?.select()
+        if (d.suggestion) {
+          setOffer(d.suggestion)
+          offeredAt.current = Date.now()
+          return
+        }
+        cue('miss')
+        setWrong(true)
         if (field && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
           field.getAnimations().forEach((a) => a.cancel())
           field.animate(
@@ -237,6 +256,7 @@ export default function App() {
       cue(d.questions[index].result ? 'ping' : 'miss')
       input.current?.blur()
       setWrong(false)
+      setOffer(null)
       setScreen('out')
     })
   }
@@ -477,7 +497,8 @@ export default function App() {
             <form
               onSubmit={(e) => {
                 e.preventDefault()
-                if (answer.trim()) submit(answer)
+                if (offer) confirm()
+                else if (answer.trim()) submit(answer)
               }}
             >
               <label htmlFor="answer">Your answer</label>
@@ -491,18 +512,49 @@ export default function App() {
                 aria-invalid={wrong}
                 onChange={(e) => {
                   setWrong(false)
+                  setOffer(null)
                   setAnswer(e.target.value)
+                }}
+                onKeyDown={(e) => {
+                  if (offer && e.key === 'Escape') decline()
                 }}
                 maxLength={80}
                 autoComplete="off"
               />
-              <button
-                className="primary"
-                disabled={screen !== 'play' || busy || !answer.trim()}
-                type="submit"
-              >
-                {wrong ? 'Try again' : 'Lock in answer'} <span>→</span>
-              </button>
+              <div className="offer-status" role="status">
+                {offer && (
+                  <p className="offer">
+                    Did you mean <strong>{offer}</strong>?
+                  </p>
+                )}
+              </div>
+              {offer ? (
+                <div className="offer-actions">
+                  <button
+                    className="primary"
+                    type="submit"
+                    disabled={screen !== 'play' || busy}
+                  >
+                    Yes, lock it in
+                  </button>
+                  <button
+                    className="offer-no"
+                    type="button"
+                    disabled={screen !== 'play' || busy}
+                    onClick={decline}
+                  >
+                    No
+                  </button>
+                </div>
+              ) : (
+                <button
+                  className="primary"
+                  disabled={screen !== 'play' || busy || !answer.trim()}
+                  type="submit"
+                >
+                  {wrong ? 'Try again' : 'Lock in answer'} <span>→</span>
+                </button>
+              )}
             </form>
           </div>
         )}

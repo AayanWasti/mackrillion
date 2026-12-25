@@ -102,6 +102,11 @@ export interface AnswerResult {
   rarityTier: RarityTier | null
   rarityLabel: string | null
   depthAwarded: number
+  /**
+   * The official answer to offer when a wrong guess is a likely typo, otherwise null.
+   * On a yes, send it with submitAnswer. On a no, let the player keep typing.
+   */
+  suggestion: string | null
   dive: Dive
 }
 

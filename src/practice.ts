@@ -1,6 +1,6 @@
 import type { Day, Question } from './api'
 
-import { bank, matchPractice } from './game.ts'
+import { bank, matchPractice, suggestPractice } from './game.ts'
 const key = 'mackrillion.practice.seen.v1'
 let memory: string[] = []
 
@@ -92,7 +92,11 @@ export function practice() {
       day.completed = questions.every(
         (x) => x.status === 'answered' || x.status === 'timed_out',
       )
-      return snapshot()
+      return {
+        ...snapshot(),
+        suggestion:
+          q.status === 'open' ? suggestPractice(round[i], value) : null,
+      }
     },
   }
 }

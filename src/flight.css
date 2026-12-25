@@ -693,3 +693,54 @@ dialog input:focus-visible {
     font-size: 15px;
   }
 }
+
+/* "Did you mean...?" after a likely typo. */
+.offer {
+  margin: 0 0 1.8cqh;
+  padding: 1.1cqh 12px 1.4cqh;
+  background: #721939;
+  border-block: 2px solid #ffd577;
+  color: #fff2ca;
+  font:
+    clamp(20px, 3.3cqh, 29px)/1.1 Jersey,
+    monospace;
+  text-align: center;
+  text-wrap: balance;
+  animation: appear 0.18s both;
+}
+.offer strong {
+  color: var(--gold);
+  font-weight: 400;
+}
+.offer-actions {
+  display: grid;
+  grid-template-columns: 2.4fr 1fr;
+  gap: 16px;
+}
+.offer-no {
+  color: #fff3ce;
+  background: linear-gradient(#872143, #5c1536);
+  border: 0;
+  border-radius: 0;
+  box-shadow:
+    0 0 0 4px #2a1027,
+    inset 0 4px #b34758,
+    inset 0 -6px #470f2f,
+    0 8px #120c1a;
+  font:
+    clamp(21px, 3.9cqh, 34px)/1 Jersey,
+    monospace;
+}
+.offer-no:hover {
+  filter: brightness(1.15);
+}
+@container (height < 510px) {
+  .offer {
+    margin-bottom: 7px;
+    padding: 3px 8px 4px;
+    font-size: 18px;
+  }
+  .offer-no {
+    font-size: 20px;
+  }
+}

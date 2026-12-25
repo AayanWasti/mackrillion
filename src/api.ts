@@ -46,6 +46,8 @@ export type Day = {
   questions: Question[]
   total_depth: number
   completed: boolean
+  /** Only after a wrong guess that looks like a typo: the answer to offer. */
+  suggestion?: string | null
 }
 export type Log = {
   number: number

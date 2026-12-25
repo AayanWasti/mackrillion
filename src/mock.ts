@@ -8,7 +8,7 @@ import {
   type History,
   type Row,
 } from './api'
-import { getChallenge, checkAnswer } from './game.ts'
+import { getChallenge, checkAnswer, suggestAnswer } from './game.ts'
 const key = 'mac.dev.v3'
 type State = {
   id: string
@@ -115,6 +115,7 @@ function day(action = 'status', id?: string, index?: number, answer?: string) {
     d = s.day!,
     p = s.profile
   d.server_time = iso()
+  d.suggestion = null
   if (id && id !== d.dive_id) throw Error('Flight changed. Refresh your status.')
   const q = d.questions.find((q) => ['ready', 'open'].includes(q.status))
   if (!q || !p) return d
@@ -131,7 +132,7 @@ function day(action = 'status', id?: string, index?: number, answer?: string) {
         q.status = 'answered'
         q.result = r
         d.total_depth += r.depth
-      }
+      } else d.suggestion = suggestAnswer(q.id, answer)
     }
   }
   d.completed = d.questions.every((q) =>

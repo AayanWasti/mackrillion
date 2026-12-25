@@ -172,8 +172,8 @@ export const real: Service = {
       case 'INVALID_QUESTION_INDEX':
         return getDailyStatus()
     }
-    const { dive } = await unwrap(Promise.resolve(r))
-    return toDay(dive, dive.serverTime)
+    const { dive, suggestion } = await unwrap(Promise.resolve(r))
+    return { ...toDay(dive, dive.serverTime), suggestion }
   },
   async timeoutQuestion(diveId, index) {
     const r = await server().timeoutQuestion(diveId, index)

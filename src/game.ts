@@ -463,6 +463,51 @@ export function matchPractice(
   const { answer, tier, depth } = hit
   return { answer, tier, depth }
 }
+// One typo is a missing, extra or wrong letter, or two neighbouring letters swapped.
+function typos(a: string, b: string) {
+  if (a.length === b.length)
+    for (let i = 0; i < a.length - 1; i++)
+      if (a.slice(0, i) + a[i + 1] + a[i] + a.slice(i + 2) === b) return 1
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i]
+    for (let j = 1; j <= b.length; j++)
+      next[j] = Math.min(
+        row[j] + 1,
+        next[j - 1] + 1,
+        row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+      )
+    row = next
+  }
+  return row[b.length]
+}
+// The answer to offer when a wrong guess is a likely typo. Ranked games follow the
+// same rule in the database (private.suggest_answer).
+export function suggestPractice(
+  item: (typeof bank)[number][number],
+  value: string,
+) {
+  const key = normalize(value)
+  if (key.length < 5 || /\d/.test(key)) return null
+  const most = key.length < 10 ? 1 : 2
+  const guesses = [key, ...otherForms(value)]
+  let best = most
+  let found: string[] = []
+  for (const { answer, aliases } of item.answers) {
+    const count = Math.min(
+      ...aliases
+        .filter((alias) => alias.length >= 5 && !/\d/.test(alias))
+        .flatMap((alias) => guesses.map((guess) => typos(guess, alias))),
+    )
+    if (count < best) found = []
+    if (count <= best) {
+      best = count
+      found.push(answer)
+    }
+  }
+  // Equally close to two answers: offer neither.
+  return found.length === 1 ? found[0] : null
+}
 // Development mock only. Rotate by Toronto calendar day, not by refresh.
 export function getChallenge(day: string) {
   const ordinal = Math.floor(Date.parse(day + 'T00:00:00Z') / 86400000)
@@ -476,4 +521,8 @@ export function getChallenge(day: string) {
 export function checkAnswer(id: string, value: string) {
   const q = bank.flat().find((item) => item.id === id)
   return q ? matchPractice(q, value) : null
+}
+export function suggestAnswer(id: string, value: string) {
+  const q = bank.flat().find((item) => item.id === id)
+  return q ? suggestPractice(q, value) : null
 }

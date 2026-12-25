@@ -6,6 +6,7 @@ import {
   getChallenge,
   normalize,
   otherForms,
+  suggestAnswer,
 } from '../src/game.ts'
 import { practice } from '../src/practice.ts'
 
@@ -80,4 +81,36 @@ test('singular and plural both count, without mixing up two answers', () => {
           const hit = checkAnswer(item.id, form)
           if (hit) assert.equal(hit.answer, listed?.answer ?? answer, form)
         }
+})
+test('a likely typo offers one answer, and never a course code or short word', () => {
+  const offer = (prompt, guess) =>
+    suggestAnswer(
+      bank.flat().find((q) => q.prompt.includes(prompt)).id,
+      guess,
+    )
+  assert.equal(offer('chocolate bar', 'snikers'), 'Snickers')
+  assert.equal(offer('chocolate bar', 'Tobleroen!'), 'Toblerone')
+  assert.equal(offer('chocolate bar', 'cofee crips'), 'Coffee Crisp')
+  assert.equal(offer('smoothie', 'rasberry'), 'Raspberries')
+  assert.equal(offer('chocolate bar', 'snkers bar'), null)
+  assert.equal(offer('chocolate bar', 'twxi'), null)
+  assert.equal(offer('chocolate bar', 'snikers 1'), null)
+  assert.equal(offer('chocolate bar', ''), null)
+  for (const item of bank.flat())
+    for (const { answer } of item.answers)
+      assert.equal(checkAnswer(item.id, answer)?.answer, answer)
+})
+test('a typo scores nothing until the player says yes', () => {
+  const game = practice()
+  const item = bank
+    .flat()
+    .find((t) => t.prompt === game.start(0).questions[0].prompt)
+  const { answer } = item.answers.find((a) => /^[a-z]{7,}$/i.test(a.answer))
+  const typo = game.answer(0, answer + 'q')
+  assert.equal(typo.suggestion, answer)
+  assert.equal(typo.questions[0].status, 'open')
+  assert.equal(typo.total_depth, 0)
+  const yes = game.answer(0, typo.suggestion)
+  assert.equal(yes.suggestion, null)
+  assert.equal(yes.questions[0].result.answer, answer)
 })
