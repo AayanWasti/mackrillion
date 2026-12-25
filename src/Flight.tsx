@@ -3,6 +3,7 @@ import { watchCampus, sceneAt } from './weather'
 import { architecture, seeded } from './tower'
 import {
   baseHeight,
+  wingHeight,
   moduleHeight,
   modules,
   summit,
@@ -122,16 +123,16 @@ export function Flight(frame: Frame) {
       clouds(false)
       // Shared rounded edges, including during zoom. Never allocate a world-size bitmap.
       const edge = (u: number) => Math.round(ground - scale * u)
-      const left = Math.round(x - 130 * scale),
-        width = 2 * (x - left)
       function section(img: HTMLCanvasElement, bottom: number, height: number) {
+        const left = Math.round(x - (img.width / 2) * scale),
+          width = 2 * (x - left)
         const y = edge(bottom + height),
           b = edge(bottom)
         if (b > 0 && y < v) c.drawImage(img, left, y, width, b - y + 1)
       }
-      if (edge(baseHeight) < v) {
+      if (edge(wingHeight) < v) {
         const half = Math.round(1134 * scale),
-          top = edge(baseHeight),
+          top = edge(wingHeight),
           bottom = edge(-470)
         c.drawImage(art.campus, x - half, top, 2 * half, bottom - top + 1)
         for (const side of [-1, 1]) {
@@ -156,6 +157,7 @@ export function Flight(frame: Frame) {
           c.fillRect(0, bottom, w, v)
         }
       }
+      section(art.foot, 0, baseHeight)
       const first = Math.max(
         0,
         Math.floor(((ground - v) / scale - baseHeight) / moduleHeight),
@@ -165,7 +167,7 @@ export function Flight(frame: Frame) {
         i < modules && edge(baseHeight + i * moduleHeight) > 0;
         i++
       )
-        section(art.tile, baseHeight + i * moduleHeight, moduleHeight)
+        section(art.tiles[i % 2], baseHeight + i * moduleHeight, moduleHeight)
       section(art.cap, baseHeight + modules * moduleHeight, 470)
       clouds(true)
       const night = scene.phase === 'night',

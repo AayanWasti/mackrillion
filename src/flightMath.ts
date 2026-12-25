@@ -1,7 +1,9 @@
 // Visual coordinates only. The service supplies all awards and totals.
-export const baseHeight = 390,
-  moduleHeight = 577,
-  modules = 9
+// The side wings are lower than the entrance storeys of the tower.
+export const wingHeight = 390,
+  baseHeight = 596,
+  moduleHeight = 505,
+  modules = 10
 export const summit = baseHeight + modules * moduleHeight + 310
 export const ascentDuration = (gain: number) =>
   1100 + Math.min(1000, Math.max(0, gain)) * 1.2

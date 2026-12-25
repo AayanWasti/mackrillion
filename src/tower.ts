@@ -1,6 +1,7 @@
-import { baseHeight, moduleHeight } from './flightMath'
+import { baseHeight, moduleHeight, wingHeight } from './flightMath'
 // Source coordinates are in the supplied 756 x 1344 paintings.
-// One cached campus, one reusable four-storey module and one crown.
+// One cached campus, the entrance storeys, one reusable module and one crown.
+// Every piece meets the next at a string course, at the same window spacing.
 export function surface(w: number, h: number) {
   const canvas = document.createElement('canvas')
   canvas.width = w
@@ -14,9 +15,49 @@ export function seeded(seed: number) {
 }
 export function architecture(hall: HTMLImageElement, stone: HTMLImageElement) {
   const tile = surface(260, moduleHeight)
-  // Trim projecting ledges and the transparent outer gutter. Snap both
-  // ends to the same horizontal string course in the masonry.
-  tile.drawImage(stone, 206, 228, 347, 896, 0, 0, 260, moduleHeight)
+  // Trim projecting ledges and the transparent outer gutter. Both ends sit
+  // just below a string course, so no window or gable is cut in half.
+  tile.drawImage(stone, 206, 231, 347, 674, 0, 0, 260, moduleHeight)
+  // The same storeys mirrored, so the ivy and lit windows do not line up.
+  const mirror = surface(260, moduleHeight)
+  mirror.scale(-1, 1)
+  mirror.drawImage(tile.canvas, -260, 0)
+  // Paint out the wisps of cloud that cross the stone in the source picture.
+  const clean = surface(756, 1344)
+  clean.drawImage(hall, 0, 0)
+  // Plain stone from just above or below, except beside the one arched window.
+  clean.drawImage(hall, 442, 214, 66, 18, 442, 196, 66, 18)
+  clean.drawImage(hall, 248, 206, 73, 13, 248, 220, 73, 13)
+  clean.drawImage(hall, 248, 381, 55, 28, 248, 409, 55, 28)
+  clean.scale(-1, 1)
+  clean.drawImage(hall, 434, 424, 18, 13, -321, 424, 18, 13)
+  // The entrance storeys, enlarged to the scale of the shaft above. The outline
+  // drops the painted sky and slopes out to the wider foot of the tower.
+  const foot = surface(320, baseHeight)
+  foot.drawImage(stone, 206, 231, 347, 10, 30, 0, 260, 8)
+  foot.translate(160, 7)
+  foot.scale(1.13, 1.13)
+  foot.beginPath()
+  for (const [x, y] of [
+    [115, 0],
+    [120, 12],
+    [120, 122],
+    [125, 130],
+    [125, 289],
+    [131, 303],
+    [131, 521],
+    [-131, 521],
+    [-131, 303],
+    [-125, 289],
+    [-125, 130],
+    [-120, 122],
+    [-120, 12],
+    [-115, 0],
+  ])
+    foot.lineTo(x, y)
+  foot.closePath()
+  foot.clip()
+  foot.drawImage(hall, 217, 823, 321, 521, -160.5, 0, 321, 521)
   const cap = surface(260, 470)
   cap.save()
   cap.scale(260 / 230, 470 / 418)
@@ -81,10 +122,10 @@ export function architecture(hall: HTMLImageElement, stone: HTMLImageElement) {
   for (const [x, y] of outline) cap.lineTo(x, y)
   cap.closePath()
   cap.clip()
-  cap.drawImage(hall, 0, 0)
+  cap.drawImage(clean.canvas, 0, 0)
   cap.restore()
   const campus = surface(2268, 860)
-  const facade = surface(756, baseHeight)
+  const facade = surface(756, wingHeight)
   facade.drawImage(hall, 0, 954, 756, 390, 0, 0, 756, 390)
   const pixels = facade.getImageData(0, 0, 756, 390)
   // Remove the pale sky surrounding the treetops, leaving the entrance intact.
@@ -217,5 +258,10 @@ export function architecture(hall: HTMLImageElement, stone: HTMLImageElement) {
       }
     }
   }
-  return { tile: tile.canvas, cap: cap.canvas, campus: campus.canvas }
+  return {
+    tiles: [tile.canvas, mirror.canvas],
+    foot: foot.canvas,
+    cap: cap.canvas,
+    campus: campus.canvas,
+  }
 }
