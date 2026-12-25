@@ -230,11 +230,12 @@ input[aria-invalid='true'] {
   font-size: clamp(13px, 2cqh, 17px);
 }
 .award {
-  top: 21%;
-  left: 51%;
+  /* Clear of the tower, so nothing covers Mac or the way up. */
+  top: 44%;
+  left: 74%;
   text-align: center;
   width: max-content;
-  max-width: 85vw;
+  max-width: 42vw;
   padding: 1.6cqh 4vw;
   color: var(--gold);
   font:
@@ -255,65 +256,6 @@ input[aria-invalid='true'] {
     opacity: 0;
     scale: 0.95;
   }
-}
-.altitude {
-  position: absolute;
-  left: 1.2%;
-  top: 50%;
-  transform: translateY(-50%);
-  height: 62%;
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: space-between;
-  align-items: center;
-  color: #fff0bc;
-  font:
-    clamp(21px, 3.4cqh, 34px)/1 Jersey,
-    monospace;
-  filter: drop-shadow(1px 2px #220e22);
-}
-.altitude small,
-.altitude span {
-  padding: 4px 7px;
-  background: #28112bdd;
-  white-space: nowrap;
-}
-.altitude small {
-  font-size: 17px;
-}
-.altitude span {
-  color: #ffdb72;
-  order: -1;
-  position: absolute;
-  top: 100%;
-  border: 2px solid #e7ad55;
-}
-.altitude div {
-  flex: 1;
-  width: 13px;
-  position: relative;
-  background: repeating-linear-gradient(
-    #ffd983 0 2px,
-    #25132dce 2px calc(100% / 7)
-  );
-  border: 2px solid #ffe5a8;
-}
-.altitude i {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: #ffbb49;
-}
-.altitude i:after {
-  content: '';
-  position: absolute;
-  top: -4px;
-  left: -7px;
-  width: 23px;
-  height: 7px;
-  background: #fff2ae;
-  box-shadow: 0 0 0 2px #721639;
 }
 .results {
   animation: appear 0.55s both;
@@ -390,19 +332,6 @@ dialog .ranks {
   }
   .game h2 {
     font-size: min(4.45cqh, 8vw, 39px);
-  }
-  .altitude {
-    top: 2%;
-    height: 19%;
-    left: auto;
-    right: 15%;
-    transform: none;
-  }
-  .altitude span {
-    font-size: 22px;
-  }
-  .altitude small {
-    font-size: 14px;
   }
   .results {
     padding: 1.7cqh 4vw;
@@ -523,17 +452,6 @@ dialog .ranks {
   .game .segments div {
     height: 4px;
   }
-  .altitude {
-    left: 5px;
-    right: auto;
-    top: 14%;
-    height: 59%;
-    transform: none;
-  }
-  .altitude small,
-  .altitude span {
-    font-size: 14px;
-  }
   .sound-switch {
     top: 5px;
     right: 6px;
@@ -575,20 +493,6 @@ dialog .ranks {
   .results {
     top: 56%;
   }
-  .altitude {
-    top: 1%;
-    height: auto;
-    left: 3%;
-    flex-direction: row;
-    gap: 10px;
-  }
-  .altitude div {
-    width: 10px;
-    height: 22px;
-  }
-  .altitude span {
-    position: static;
-  }
   .menu {
     grid-template-columns: 1fr 1fr;
   }
@@ -620,61 +524,32 @@ dialog .ranks {
   .menu:has(.countdown) .primary {
     font-size: 5vw;
   }
-  .altitude {
-    right: 9%;
-  }
-}
-@container (max-width:540px) and (height >= 510px) {
-  .altitude {
-    top: 6%;
-    height: 15%;
-  }
 }
 @container (width < 760px) or (aspect-ratio <= 1.05) {
   .award {
-    left: 39%;
-    top: 19%;
-    max-width: 67vw;
+    left: 50%;
+    top: 83%;
+    max-width: 86vw;
     font-size: min(4.5cqh, 8vw);
   }
   .award span {
     font-size: 0.66em;
   }
-  .altitude {
-    top: max(49px, 6cqh);
-    height: 13cqh;
-    right: 8vw;
-  }
-  .altitude small {
-    font-size: 14px;
-  }
-  .altitude span {
-    font-size: 18px;
-  }
 }
 @container (height < 510px) {
   .award {
-    left: 51%;
-    top: 21%;
-    max-width: 66vw;
+    left: 74%;
+    top: 44%;
+    max-width: 42vw;
     font-size: 24px;
     padding: 5px 12px;
   }
-  .altitude {
-    right: auto;
-    left: 6px;
-    top: 12%;
-    height: 56%;
-  }
 }
 @container (height < 510px) and (aspect-ratio <= 1.45) {
-  .altitude {
-    top: 1%;
-    height: auto;
-    left: 3%;
-  }
   .award {
-    top: 26%;
+    left: 50%;
+    top: 84%;
+    max-width: 86vw;
   }
 }
 @container (height < 660px) and (width < 540px) {
@@ -686,12 +561,6 @@ dialog .ranks {
   }
   .page:has(.menu .countdown) footer {
     display: none;
-  }
-}
-@container (width < 760px) and (height >= 510px) {
-  .altitude {
-    top: max(52px, 7cqh);
-    height: 12cqh;
   }
 }
 @container (width <= 360px) {

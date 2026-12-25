@@ -1,4 +1,4 @@
-import { ascentDuration, displayedAltitude } from './flightMath'
+import { ascentDuration, displayedAltitude, sceneHeight } from './flightMath'
 import { cue, unlockSound, isMuted, setMuted } from './sound'
 import { Flight } from './Flight'
 import { practice, type PracticeLog } from './practice'
@@ -339,7 +339,12 @@ export default function App() {
       onKeyDownCapture={unlockSound}
       className={'page mode-' + screen}
     >
-      <Flight mode={screen} height={depth} gain={gain} tier={result?.tier} />
+      <Flight
+        mode={screen}
+        height={sceneHeight(depth)}
+        gain={gain}
+        tier={result?.tier}
+      />
       <button
         type="button"
         className="sound-switch"
@@ -368,21 +373,6 @@ export default function App() {
         </svg>
       </button>
       <section className="content">
-        {screen !== 'home' && screen !== 'intro' && (
-          <div className="altitude">
-            <span>{depth.toLocaleString('en-CA')} m</span>
-            <div
-              role="meter"
-              aria-label="Altitude in metres"
-              aria-valuenow={depth}
-              aria-valuemin={0}
-              aria-valuemax={7000}
-            >
-              <i style={{ height: Math.min(100, depth / 70) + '%' }} />
-            </div>
-            <small>7,000 m</small>
-          </div>
-        )}
         {(screen === 'out' || screen === 'dive' || screen === 'settle') && (
           <div className="award" role="status">
             <span>{result ? result.answer : 'Time’s up'}</span>
@@ -453,7 +443,7 @@ export default function App() {
                     'Twilight',
                     'Aurora',
                     'Summit',
-                  ][Math.min(7, Math.floor(depth / 1000))]
+                  ][Math.min(7, Math.floor(sceneHeight(depth) / 1000))]
                 }
               </strong>
             </div>

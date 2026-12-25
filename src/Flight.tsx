@@ -11,9 +11,11 @@ import {
   flightRank,
   ease,
   clamp,
+  wingRate,
+  weave,
 } from './flightMath'
 import { sky } from './sky'
-import { mac } from './mac'
+import { mac, frame as sprite } from './mac'
 
 type Frame = { mode: string; height: number; gain: number; tier?: string }
 const blend = (a: number, b: number, t: number) => a + (b - a) * t
@@ -46,7 +48,9 @@ export function Flight(frame: Frame) {
       since = 0,
       home = 1,
       reveal = 0,
-      zoom = 0
+      zoom = 0,
+      stroke = 0,
+      effort = 0
     const size = new ResizeObserver(() => {
       version++
       const w = el.clientWidth,
@@ -219,23 +223,35 @@ export function Flight(frame: Frame) {
         c.globalAlpha = 1
       }
       const landing = h >= 7000 ? end : 0
+      // Gather for a moment, then beat hard for the length of the climb.
+      const gather =
+        mode === 'out' && state.gain > 0 && !still
+          ? Math.sin(Math.PI * clamp(age / 520))
+          : 0
+      effort = approach(effort, flying && progress < 0.9 ? 1 : 0, 260)
+      // Accumulated so that a change of pace never skips part of a stroke.
+      if (still) stroke = 0.2
+      else stroke = (stroke + (dt / 1000) * wingRate(effort, tier)) % 1
       const ready = mode === 'intro' ? clamp(age / 260) : 1
       const airborne = 1 - start
       const factor =
         Math.min(v / (wide ? 302 : 359), w / (wide ? 156 : 212)) *
         (1 + 0.22 * cinematic + 0.15 * start)
-      const bx = Math.round(
-        blend(
-          x +
-            Math.min(165 * scale, w * (wide ? 0.164 + travel * 0.045 : 0.249)) *
-              (1 - high * 0.57) *
-              airborne,
-          x - 48 * scale,
-          landing,
-        ),
-      )
+      // Mac flies up the face of the tower, weaving a little as he goes.
+      const reach = Math.min(74 * scale, w * 0.12)
+      const drift = (at: number) =>
+        still ? 0 : weave(at) * reach * (flying ? 1 : 0)
+      const idle = still ? 0 : Math.sin(t * 0.0011) * reach * 0.16
+      const center = blend(x, x - 48 * scale, landing)
+      const bx = Math.round(center + (drift(progress) + idle) * airborne)
+      const lean =
+        flying && !still ? 0.3 * Math.cos(progress * 2 * Math.PI) * kick : 0
+      // The body rises on each push and sinks as the wings recover.
+      const bob = still ? 0 : Math.cos(2 * Math.PI * (stroke - 0.5)) * factor
       const lift =
-        airborne * (v * 0.026 + Math.sin(t * 0.0038) * 3) + kick * v * 0.09
+        airborne * (v * 0.026 + bob * (1 + effort) * (1 - landing)) +
+        kick * v * 0.13 -
+        gather * v * 0.022
       const by = Math.round(blend(feet - lift, edge(summit + 47), landing))
       if (start || landing) {
         c.globalAlpha = 0.48 * Math.max(start, landing)
@@ -247,15 +263,25 @@ export function Flight(frame: Frame) {
       }
       if (kick > 0 && tier >= 2) {
         const gold = tier >= 4
-        if (tier >= 3)
-          for (let i = -2; i <= 2; i++) {
-            const length = (tier === 5 ? 125 : 63) * kick * factor
-            const beam = c.createLinearGradient(0, by, 0, by + length)
-            beam.addColorStop(0, gold ? '#ffce49' : '#ba1649')
-            beam.addColorStop(1, '#9b194400')
-            c.fillStyle = beam
-            c.fillRect(bx + i * 5 * factor, by - 6 * factor, 3 * factor, length)
+        if (tier >= 3) {
+          // A wake that follows the path he just flew.
+          const length = (tier === 5 ? 118 : 66) * kick * factor
+          const step = Math.max(2, Math.round(factor))
+          for (let y = 0; y < length; y += step) {
+            const f = y / length
+            const past = center + drift(progress - f * 0.16) + idle
+            c.globalAlpha = (1 - f) * 0.62
+            c.fillStyle = gold ? '#ffce49' : '#d02a5c'
+            for (let i = -1; i <= 1; i++)
+              c.fillRect(
+                Math.round(past + i * (9 - 5 * f) * factor),
+                Math.round(by - 4 * factor + y),
+                Math.max(1, Math.round((2.4 - 1.6 * f) * factor)),
+                step,
+              )
           }
+          c.globalAlpha = 1
+        }
         for (let i = 0; i < 8 + tier * tier * 2; i++) {
           const f = (t * 0.0015 + drops[i][0]) % 1
           c.globalAlpha = kick * (1 - f)
@@ -272,22 +298,24 @@ export function Flight(frame: Frame) {
         }
         c.globalAlpha = 1
       }
-      const sprite = mac(
-        t,
-        airborne > 0.18 && landing < 0.85,
-        still ? 0 : kick * (tier + 1),
-        still
+      const pilot = mac({
+        time: t,
+        phase: stroke,
+        air: airborne > 0.18 && landing < 0.85,
+        climb: still ? 0 : effort,
+        lean,
+        crouch: still
           ? 0
           : mode === 'intro'
             ? Math.sin(ready * Math.PI)
-            : Math.sin(landing * Math.PI),
-      )
+            : Math.max(gather, Math.sin(landing * Math.PI)),
+      })
       c.drawImage(
-        sprite,
-        bx - Math.round(36 * factor),
-        by - Math.round(40 * factor),
-        Math.round(72 * factor),
-        Math.round(48 * factor),
+        pilot,
+        bx - Math.round(sprite.x * factor),
+        by - Math.round(sprite.y * factor),
+        Math.round(sprite.width * factor),
+        Math.round(sprite.height * factor),
       )
     }
     raf = requestAnimationFrame(paint)

@@ -1,4 +1,5 @@
-// The original goggled pilot, on a 72 by 48 animation grid.
+import { wingPose } from './flightMath'
+// The original goggled pilot, drawn on a small pixel grid.
 const ink = '#21132d'
 const pilot = [
   '      kkkkkk',
@@ -30,7 +31,7 @@ const colors: Record<string, string> = {
   y: '#ffcd42',
   g: '#ed8327',
 }
-// Separate shoulders, feet, scarf, tail and head so the silhouette changes
+// Separate wings, feet, scarf, tail and head so the silhouette changes
 // through the wing stroke. Rasterize once per pose, never rotate the face.
 const jersey = [
   '    kkkkkkkkkkk',
@@ -59,6 +60,45 @@ const folded = [
   'keekkekk',
   'kkk kk',
 ]
+const standing = [
+  ' kkkkk',
+  ' ksswk',
+  ' ksswk',
+  ' ksswk',
+  '  kggk',
+  ' kyyyykk',
+  'kyygygyyk',
+  'kkkkkkkkk',
+]
+const dangling = [
+  'kssswk',
+  'kssswk',
+  ' kggk',
+  ' kggk',
+  'kyyyyk',
+  'kygygyk',
+  'kykykyk',
+  ' k k k',
+]
+const trailing = [
+  'kssswk',
+  'kssswk',
+  ' kssk',
+  ' kggk',
+  ' kggk',
+  ' kyyk',
+  ' kygk',
+  '  kk',
+]
+const tail = [
+  ' kkkkkkkkkkkk',
+  ' kswwswwswwsk',
+  'kswwswwwswwswk',
+  'kswwswwwswwswk',
+  'kwwkswwwskwwwk',
+  ' kk kwwwk kkk',
+  '     kkk',
+]
 Object.assign(colors, {
   a: '#791039',
   h: '#f14b52',
@@ -67,9 +107,11 @@ Object.assign(colors, {
   e: '#37213e',
   f: '#34152c',
 })
+// Wide enough for a full wing stroke, tall enough for the trailing scarf.
+export const frame = { width: 104, height: 76, x: 52, y: 52 }
 const bird = document.createElement('canvas')
-bird.width = 72
-bird.height = 48
+bird.width = frame.width
+bird.height = frame.height
 const pen = bird.getContext('2d')!
 function stamp(rows: string[], x: number, y: number, blink = false) {
   rows.forEach((line, j) =>
@@ -85,89 +127,159 @@ function stamp(rows: string[], x: number, y: number, blink = false) {
     }),
   )
 }
-function wing(side: number, lift: number, y: number) {
-  const x = side < 0 ? 29 : 41
-  // Overlapping feather fans, with flex at the wrist.
-  for (let outline = 1; outline >= 0; outline--) {
-    for (let i = 0; i < 6; i++) {
-      const length = 23 - i * 2
-      for (let j = 0; j < length; j++) {
-        const u = j / length
-        const px = x + side * j
-        const py =
-          y +
-          Math.round(
-            9 - i * 1.55 - u * (4 + i * 0.65) - lift * (u * u * 12 + u * 4),
-          )
-        const thick = j > length - 4 ? 2 : 4
-        pen.fillStyle = outline
-          ? ink
-          : j < 8
-            ? i === 5
-              ? colors.p
-              : colors.b
-            : i === 5
-              ? '#9e6b70'
-              : j > length - 4
-                ? '#ffe8af'
-                : i % 2
-                  ? colors.e
-                  : '#572d49'
-        pen.fillRect(
-          px - outline,
-          py - outline,
-          2 + 2 * outline,
-          thick + 2 * outline,
-        )
-      }
-    }
+const mix = (a: number, b: number, t: number) => a + (b - a) * t
+type Feather = { x: number; y: number; dx: number; dy: number; length: number }
+// Feathers hang off a two-part arm, so the wrist folds on the way up and the
+// whole fan opens to push on the way down.
+function wing(side: number, phase: number, lean: number, y: number) {
+  const pose = wingPose(phase)
+  const arm = pose.arm + side * lean,
+    hand = pose.hand + side * lean
+  const shoulder = { x: side < 0 ? 29 : 42, y: y + 3 }
+  const wrist = {
+    x: shoulder.x + side * Math.cos(arm) * 11 * pose.reach,
+    y: shoulder.y - Math.sin(arm) * 11 * pose.reach,
   }
-}
-export function mac(time: number, air: boolean, fast: number, crouch: number) {
-  pen.clearRect(0, 0, 72, 48)
-  const beat = Math.round(4 * Math.sin(time * (0.013 + fast * 0.005))) / 4
-  const y =
-    20 +
-    Math.round(crouch * 3) +
-    (air ? Math.round(beat) : Math.round(Math.sin(time * 0.003)))
-  const feet = air ? y + 10 : 32
-  stamp(
-    ['kkk', 'kswkk', 'ksswwkk', ' ksswwkk', '  kkkkkk'],
-    air ? 21 : 20,
-    y + 7,
-  )
-  for (const left of [false, true]) {
-    const x = left ? 29 : 37
-    stamp(
-      [
-        ' kkkkk',
-        ' ksswk',
-        ' ksswk',
-        ' ksswk',
-        '  kggk',
-        ' kyyyykk',
-        'kyygygyyk',
-        'kkkkkkkkk',
-      ],
-      x - (air ? (left ? 4 : 2) : 0),
-      feet,
+  const feathers: Feather[] = []
+  const add = (x: number, y: number, angle: number, length: number) =>
+    feathers.push({
+      x,
+      y,
+      dx: side * Math.cos(angle),
+      dy: -Math.sin(angle),
+      length,
+    })
+  const down = -1.5
+  const inner = Math.max(down, hand - 1.25)
+  for (let i = 0; i < 5; i++) {
+    const u = i / 5
+    add(
+      mix(shoulder.x, wrist.x, u),
+      mix(shoulder.y, wrist.y, u),
+      mix(down, inner, u),
+      mix(8, 12, u),
     )
   }
-  if (air) wing(1, beat, y)
-  else stamp(folded, 38, y + 2)
+  for (let i = 0; i < 7; i++) {
+    const u = i / 6
+    add(
+      wrist.x + side * Math.cos(hand) * 8 * u,
+      wrist.y - Math.sin(hand) * 8 * u,
+      Math.max(down, mix(inner, hand, u)),
+      mix(12, 15, u),
+    )
+  }
+  const strokes = [
+    [shoulder, wrist],
+    [
+      wrist,
+      {
+        x: wrist.x + side * Math.cos(hand) * 9,
+        y: wrist.y - Math.sin(hand) * 9,
+      },
+    ],
+  ]
+  for (let outline = 1; outline >= 0; outline--) {
+    feathers.forEach((f, i) => {
+      for (let j = 0; j <= f.length; j += 0.5) {
+        const left = f.length - j
+        pen.fillStyle = outline
+          ? ink
+          : left < 3.5
+            ? '#ffe8af'
+            : j < 4
+              ? colors.b
+              : i % 2
+                ? colors.e
+                : '#572d49'
+        pen.fillRect(
+          Math.round(f.x + f.dx * j) - 1 - outline,
+          Math.round(f.y + f.dy * j) - 1 - outline,
+          (left < 1 ? 2 : 3) + 2 * outline,
+          (left < 1 ? 2 : 3) + 2 * outline,
+        )
+      }
+    })
+    // The lit leading edge sits over the feather roots.
+    for (const [a, b] of strokes)
+      for (let j = 0; j <= 1; j += 0.05) {
+        pen.fillStyle = outline ? ink : colors.p
+        pen.fillRect(
+          Math.round(mix(a.x, b.x, j)) - 1 - outline,
+          Math.round(mix(a.y, b.y, j)) - 2 - outline,
+          3 + 2 * outline,
+          3 + 2 * outline,
+        )
+      }
+  }
+}
+// The loose end streams sideways in a hover and straight down in a climb.
+function scarf(x: number, y: number, phase: number, climb: number) {
+  const angle = mix(0.12, 1.45, climb),
+    length = 13 + Math.round(climb * 9)
+  for (let outline = 1; outline >= 0; outline--)
+    for (let i = 0; i < length; i++) {
+      const wave = Math.sin(phase * 2 * Math.PI - i * 0.55) * (i / length) * 2.4
+      const px = x - Math.cos(angle) * i - Math.sin(angle) * wave,
+        py = y + Math.sin(angle) * i + Math.cos(angle) * wave
+      pen.fillStyle = outline ? ink : i % 6 < 3 ? colors.r : colors.a
+      pen.fillRect(
+        Math.round(px) - outline,
+        Math.round(py) - outline,
+        3 + 2 * outline,
+        3 + 2 * outline,
+      )
+    }
+}
+export type Pose = {
+  time: number
+  // Position in the wing stroke, from 0 to 1. Accumulated by the caller, so
+  // the beat can change speed without skipping.
+  phase: number
+  air: boolean
+  climb: number
+  lean: number
+  crouch: number
+}
+export function mac({ time, phase, air, climb, lean, crouch }: Pose) {
+  pen.setTransform(1, 0, 0, 1, 0, 0)
+  pen.clearRect(0, 0, frame.width, frame.height)
+  pen.translate(frame.x - 36, frame.y - 40)
+  const y =
+    20 + Math.round(crouch * 3) + (air ? 0 : Math.round(Math.sin(time * 0.003)))
+  if (air) {
+    scarf(26, y - 1, phase, climb)
+    const sway = Math.round(lean * -6)
+    stamp(tail, 28 + sway, y + 11)
+    for (const x of [30, 37])
+      stamp(climb > 0.35 ? trailing : dangling, x + sway, y + 12)
+    wing(1, phase, lean, y)
+    wing(-1, phase, lean, y)
+  } else {
+    stamp(['kkk', 'kswkk', 'ksswwkk', ' ksswwkk', '  kkkkkk'], 20, y + 7)
+    for (const x of [29, 37]) stamp(standing, x, 32)
+    stamp(folded, 38, y + 2)
+  }
   stamp(jersey, 26, y)
   stamp(
     ['kkkkkkkkkkkkkk', 'krrrhrrrraaaak', ' krrraaaaaaak', '  kkkkkkkkkk'],
     27,
     y - 1,
   )
+  if (!air) {
+    stamp(
+      ['kkkkkkkkkkk', ' krhhhrrraak', '  krrrrraaak', ' kraaaakkkk', 'kkkkkkk'],
+      17,
+      y - 2,
+    )
+    stamp(folded, 22, y + 2)
+  }
+  // Chin up and leaning into the turn while climbing.
   stamp(
-    ['kkkkkkkkkkk', ' krhhhrrraak', '  krrrrraaak', ' kraaaakkkk', 'kkkkkkk'],
-    17,
-    y - 2 + Math.round(beat),
+    pilot,
+    26 + Math.round(lean * 4),
+    y - 16 - Math.round(climb),
+    time % 3530 < 145,
   )
-  if (air) wing(-1, beat, y)
-  else stamp(folded, 22, y + 2)
-  stamp(pilot, 26, y - 16, time % 3530 < 145)
   return bird
 }
