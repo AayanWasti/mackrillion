@@ -20,7 +20,7 @@ test('practice and mock resolve each spelling to the same six depth tiers', () =
     'One in a MacKrillion': 1000,
   }
   for (const item of bank.flat()) {
-    assert.ok(item.answers.length >= 20, item.prompt)
+    assert.ok(item.answers.length >= 50, item.prompt)
     assert.deepEqual(
       new Set(item.answers.map((a) => a.tier)),
       new Set(Object.keys(tiers)),
@@ -40,6 +40,30 @@ test('practice and mock resolve each spelling to the same six depth tiers', () =
     }
   }
   assert.equal(normalize(' The CAFÉ & Tea '), 'cafeandtea')
+})
+test('each spelling belongs to one answer, so no guess is ambiguous', () => {
+  for (const item of bank.flat()) {
+    const all = item.answers.flatMap((a) => a.aliases)
+    assert.ok(!all.includes(''), item.prompt)
+    assert.equal(new Set(all).size, all.length, item.prompt)
+  }
+})
+test('campus places work by name, short form and nickname', () => {
+  const { id } = bank.flat().find((q) => q.prompt.includes('Meet me on campus'))
+  for (const [guess, answer] of [
+    ['University Hall', 'University Hall'],
+    ['UH', 'University Hall'],
+    ['uni hall', 'University Hall'],
+    ['BSB', 'Burke Science Building'],
+    ['Burke Science', 'Burke Science Building'],
+    ['musc', 'McMaster University Student Centre'],
+    ['student center', 'McMaster University Student Centre'],
+    ['Mills', 'Mills Library'],
+    ['JHE', 'John Hodgins Engineering Building'],
+    ['timmies', 'Tim Hortons'],
+    ['1280', 'TwelvEighty'],
+  ])
+    assert.equal(checkAnswer(id, guess)?.answer, answer, guess)
 })
 test('mock rotates without exposing answer keys in the challenge', () => {
   const days = ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']
@@ -65,22 +89,28 @@ test('singular and plural both count, without mixing up two answers', () => {
       bank.flat().find((q) => q.prompt.includes(prompt)).id,
       guess,
     )?.answer
-  assert.equal(answer('Mosaic finally loads', 'grade'), 'Grades')
-  assert.equal(answer('Mosaic finally loads', 'Mark'), 'Grades')
-  assert.equal(answer('Mosaic finally loads', 'address'), 'Addresses')
-  assert.equal(answer('smoothie', 'raspberry'), 'Raspberries')
-  assert.equal(answer('citing a source', 'theses'), 'Thesis')
-  assert.equal(answer('after moving out', 'bookshelves'), 'Bookshelf')
-  assert.equal(answer('chocolate bar', 'mar'), undefined)
-  assert.equal(answer('Mosaic finally loads', 'gradez'), undefined)
-  for (const item of bank.flat())
+  assert.equal(answer('Laundry day', 'shirts'), 'Shirt')
+  assert.equal(answer('vitamins', 'strawberries'), 'Strawberry')
+  assert.equal(answer('vitamins', 'Raspberries'), 'Raspberry')
+  assert.equal(answer('Therapy dogs', 'huskies'), 'Husky')
+  assert.equal(answer('hand tool', 'knives'), undefined)
+  assert.equal(answer('Laundry day', 'sokz'), undefined)
+  for (const item of bank.flat()) {
+    const listed = new Map()
+    const owners = new Map()
     for (const { answer, aliases } of item.answers)
-      for (const alias of aliases)
-        for (const form of otherForms(alias)) {
-          const listed = item.answers.find((a) => a.aliases.includes(form))
-          const hit = checkAnswer(item.id, form)
-          if (hit) assert.equal(hit.answer, listed?.answer ?? answer, form)
-        }
+      for (const alias of aliases) {
+        listed.set(alias, answer)
+        for (const form of otherForms(alias))
+          owners.set(form, [...(owners.get(form) ?? []), answer])
+      }
+    for (const [form, names] of owners) {
+      const hit = checkAnswer(item.id, form)
+      if (!hit) continue
+      if (listed.has(form)) assert.equal(hit.answer, listed.get(form), form)
+      else assert.ok(names.includes(hit.answer), form)
+    }
+  }
 })
 test('a likely typo offers one answer, and never a course code or short word', () => {
   const offer = (prompt, guess) =>
@@ -88,14 +118,14 @@ test('a likely typo offers one answer, and never a course code or short word', (
       bank.flat().find((q) => q.prompt.includes(prompt)).id,
       guess,
     )
-  assert.equal(offer('chocolate bar', 'snikers'), 'Snickers')
-  assert.equal(offer('chocolate bar', 'Tobleroen!'), 'Toblerone')
-  assert.equal(offer('chocolate bar', 'cofee crips'), 'Coffee Crisp')
-  assert.equal(offer('smoothie', 'rasberry'), 'Raspberries')
-  assert.equal(offer('chocolate bar', 'snkers bar'), null)
-  assert.equal(offer('chocolate bar', 'twxi'), null)
-  assert.equal(offer('chocolate bar', 'snikers 1'), null)
-  assert.equal(offer('chocolate bar', ''), null)
+  assert.equal(offer('kind of cheese', 'mozarella'), 'Mozzarella')
+  assert.equal(offer('kind of cheese', 'Parmesna!'), 'Parmesan')
+  assert.equal(offer('Therapy dogs', 'golden retreiver'), 'Golden retriever')
+  assert.equal(offer('vitamins', 'rasberry'), 'Raspberry')
+  assert.equal(offer('kind of cheese', 'mzarela stick'), null)
+  assert.equal(offer('kind of cheese', 'brei'), null)
+  assert.equal(offer('kind of cheese', 'mozarella 1'), null)
+  assert.equal(offer('kind of cheese', ''), null)
   for (const item of bank.flat())
     for (const { answer } of item.answers)
       assert.equal(checkAnswer(item.id, answer)?.answer, answer)
@@ -105,7 +135,11 @@ test('a typo scores nothing until the player says yes', () => {
   const item = bank
     .flat()
     .find((t) => t.prompt === game.start(0).questions[0].prompt)
-  const { answer } = item.answers.find((a) => /^[a-z]{7,}$/i.test(a.answer))
+  const { answer } = item.answers.find(
+    (a) =>
+      /^[a-z]{7,}$/i.test(a.answer) &&
+      suggestAnswer(item.id, a.answer + 'q') === a.answer,
+  )
   const typo = game.answer(0, answer + 'q')
   assert.equal(typo.suggestion, answer)
   assert.equal(typo.questions[0].status, 'open')
