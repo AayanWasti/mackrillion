@@ -25,8 +25,8 @@ export const perches = [
   ground,
   136,
   266,
-  415,
-  551,
+  400,
+  548,
   ...Array.from({ length: modules * 3 }, (_, i) => {
     const storey = i % 3
     return (

@@ -173,18 +173,26 @@ export function Flight(frame: Frame) {
         for (const side of [-1, 1]) {
           const unit = Math.max(1, Math.round(560 * scale))
           const extent = side === 1 ? w - x : x
-          for (let offset = half; offset < extent; offset += unit) {
+          // Flip every other copy so that neighbouring edges always match.
+          for (let n = 0; half + n * unit < extent; n++) {
+            const left = x + side * (half + n * unit) - (side === 1 ? 0 : unit)
+            c.save()
+            if (n % 2 === 0) {
+              c.translate(2 * left + unit, 0)
+              c.scale(-1, 1)
+            }
             c.drawImage(
               art.campus,
               side === 1 ? 1708 : 0,
               0,
               560,
               860,
-              side === 1 ? x + offset : x - offset - unit,
+              left,
               top,
               unit,
               bottom - top + 1,
             )
+            c.restore()
           }
         }
         if (bottom < v) {

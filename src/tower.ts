@@ -32,30 +32,13 @@ export function architecture(hall: HTMLImageElement, stone: HTMLImageElement) {
   clean.scale(-1, 1)
   clean.drawImage(hall, 434, 424, 18, 13, -321, 424, 18, 13)
   // The entrance storeys, enlarged to the scale of the shaft above. The outline
-  // drops the painted sky and slopes out to the wider foot of the tower.
+  // keeps the walls straight and as wide as the modules above.
   const foot = surface(320, baseHeight)
   foot.drawImage(stone, 206, 231, 347, 10, 30, 0, 260, 8)
   foot.translate(160, 7)
   foot.scale(1.13, 1.13)
   foot.beginPath()
-  for (const [x, y] of [
-    [115, 0],
-    [120, 12],
-    [120, 122],
-    [125, 130],
-    [125, 289],
-    [131, 303],
-    [131, 521],
-    [-131, 521],
-    [-131, 303],
-    [-125, 289],
-    [-125, 130],
-    [-120, 122],
-    [-120, 12],
-    [-115, 0],
-  ])
-    foot.lineTo(x, y)
-  foot.closePath()
+  foot.rect(-115, 0, 230, 521)
   foot.clip()
   foot.drawImage(hall, 217, 823, 321, 521, -160.5, 0, 321, 521)
   const cap = surface(260, 470)
@@ -152,11 +135,9 @@ export function architecture(hall: HTMLImageElement, stone: HTMLImageElement) {
       const red = leaves.data[j],
         green = leaves.data[j + 1],
         blue = leaves.data[j + 2]
-      if (
-        y < 241 &&
-        (x > 13 || y < 140) &&
-        (green < red + 2 || green < blue + 5 || (x > 65 && y < 80))
-      )
+      const foliage = y < 225 && green >= red + 5 && green >= blue + 14
+      const trunk = y >= 140 && x <= (y < 240 ? 8 : 15) && red >= green && red < 135
+      if (!foliage && !trunk)
         leaves.data[j + 3] = 0
     }
   tree.putImageData(leaves, 0, 0)
@@ -166,23 +147,30 @@ export function architecture(hall: HTMLImageElement, stone: HTMLImageElement) {
     campus.fillRect(Math.floor(x), Math.floor(y), Math.ceil(w), Math.ceil(h))
   }
   const center = 1134
+  campus.drawImage(facade.canvas, 756, 0)
   for (const side of [-1, 1]) {
     campus.save()
     if (side < 0) {
       campus.translate(2268, 0)
       campus.scale(-1, 1)
     }
-    for (let i = 0; i < 4; i++) {
-      const x = 1512 + i * 226
+    // Repeat one bay of the plain wing, flipping every other copy so both
+    // sides of each join are the same pixels. It also replaces the trees cut
+    // off at the edges of the painting.
+    const start = side > 0 ? 1378 : 1400
+    campus.clearRect(start, 0, 2268 - start, 390)
+    for (let x = start, n = 0; x < 2268; x += 57, n++) {
       campus.save()
-      campus.translate(x + 226, 0)
-      campus.scale(-1, 1)
-      campus.drawImage(facade.canvas, 530, 120, 226, 270, 0, 120, 226, 270)
+      campus.translate(n % 2 ? x : x + 57, 0)
+      if (n % 2 === 0) campus.scale(-1, 1)
+      campus.drawImage(facade.canvas, 565, 226, 57, 164, 0, 226, 57, 164)
       campus.restore()
     }
     // Additional mature trees at the edges, sampled from the same campus.
     for (const [pos, size] of [
-      [1580, 1.34],
+      // The first tree of each side covers the joint with the painting.
+      [start + 30, 1.2],
+      [1600, 1.34],
       [1800, 1.06],
       [1970, 1.54],
       [2125, 1.25],
@@ -197,7 +185,6 @@ export function architecture(hall: HTMLImageElement, stone: HTMLImageElement) {
     }
     campus.restore()
   }
-  campus.drawImage(facade.canvas, 756, 0)
   const lawn = campus.createLinearGradient(0, 390, 0, 800)
   lawn.addColorStop(0, '#8e994b')
   lawn.addColorStop(1, '#30452f')

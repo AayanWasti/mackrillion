@@ -1,4 +1,4 @@
-type Cue = 'ping' | 'miss' | 'dive' | 'finish'
+type Cue = 'chime' | 'wrong' | 'takeoff' | 'finish'
 const key = 'mackrillion.muted'
 let muted = false
 try {
@@ -17,7 +17,7 @@ export function unlockSound() {
   try {
     const ctx = (context ??= new AudioContext())
     if (ctx.state !== 'running') void ctx.resume().catch(() => {})
-    for (const cue of ['ping', 'miss', 'dive', 'finish'] as const) {
+    for (const cue of ['chime', 'wrong', 'takeoff', 'finish'] as const) {
       if (clips.has(cue)) continue
       const clip = fetch('/sfx/' + cue + '.mp3')
         .then((r) => r.arrayBuffer())
@@ -42,7 +42,7 @@ export function setMuted(value: boolean) {
     playing.forEach((node) => node.stop())
   } else {
     unlockSound()
-    cue('ping')
+    cue('chime')
   }
 }
 export function cue(id: Cue) {
@@ -62,7 +62,7 @@ export function cue(id: Cue) {
         return
       const node = ctx.createBufferSource()
       const gain = ctx.createGain()
-      gain.gain.value = id === 'miss' ? 0.27 : 0.42
+      gain.gain.value = id === 'wrong' ? 0.27 : 0.42
       node.buffer = buffer
       node.connect(gain).connect(ctx.destination)
       node.onended = () => playing.delete(node)

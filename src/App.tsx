@@ -240,7 +240,7 @@ export default function App() {
           offeredAt.current = Date.now()
           return
         }
-        cue('miss')
+        cue('wrong')
         setWrong(true)
         if (field && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
           field.getAnimations().forEach((a) => a.cancel())
@@ -253,7 +253,7 @@ export default function App() {
         }
         return
       }
-      cue(d.questions[index].result ? 'ping' : 'miss')
+      cue(d.questions[index].result ? 'chime' : 'wrong')
       input.current?.blur()
       setWrong(false)
       setOffer(null)
@@ -261,8 +261,8 @@ export default function App() {
     })
   }
   useEffect(() => {
-    if (screen === 'intro') cue('ping')
-    if (screen === 'dive' && gain > 0) cue('dive')
+    if (screen === 'intro') cue('chime')
+    if (screen === 'dive' && gain > 0) cue('takeoff')
     if (screen === 'results') cue('finish')
   }, [screen, gain])
   // Keep the same camera and pilot mounted for the entire flight.
