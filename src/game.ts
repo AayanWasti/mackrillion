@@ -17,6 +17,50 @@ export const normalize = (value: string) =>
     .trim()
     .replace(/^the\s+/, '')
     .replace(/[^a-z0-9]/g, '')
+// The guess with its last word in the other form: grade and grades, berry and berries.
+// Ranked games follow the same rule in the database (private.other_forms), with a longer word list.
+const irregular = [
+  ['man', 'men'],
+  ['woman', 'women'],
+  ['child', 'children'],
+  ['person', 'people'],
+  ['goose', 'geese'],
+  ['mouse', 'mice'],
+  ['shelf', 'shelves'],
+  ['bookshelf', 'bookshelves'],
+  ['quiz', 'quizzes'],
+  ['gas', 'gases'],
+  ['thesis', 'theses'],
+]
+const notPlural = ['mars', 'texas', 'christmas', 'news', 'series']
+export function otherForms(value: string) {
+  const key = normalize(value)
+  const plain = value.normalize('NFKD').toLowerCase()
+  const word =
+    plain
+      .replace(/[\u0300-\u036f'’]/g, '')
+      .match(/([\p{L}\p{N}]+)[^\p{L}\p{N}]*$/u)?.[1] ?? ''
+  if (!/^[a-z]{3,}$/.test(word) || !key.endsWith(word)) return []
+  if (notPlural.includes(word)) return []
+  let forms: string[] = []
+  if (/(ss|us|is|x|z|ch|sh)$/.test(word)) {
+    forms = [word + 'es']
+    if (/[iu]s$/.test(word)) forms.push(word.slice(0, -1))
+  } else if (word.endsWith('s')) {
+    forms = [word.slice(0, -1)]
+    if (word.endsWith('ies')) forms.push(word.slice(0, -3) + 'y')
+    if (/(s|x|z|ch|sh|o)es$/.test(word)) forms.push(word.slice(0, -2))
+  } else if (/[^aeiou]y$/.test(word)) forms = [word.slice(0, -1) + 'ies']
+  else if (word.endsWith('o')) forms = [word + 's', word + 'es']
+  else if (!/[iu]$/.test(word)) forms = [word + 's']
+  for (const [one, many] of irregular) {
+    if (word === one) forms.push(many)
+    if (word === many) forms.push(one)
+  }
+  return forms
+    .filter((form) => !notPlural.includes(form))
+    .map((form) => key.slice(0, -word.length) + form)
+}
 function entry(
   category: string,
   index: number,
@@ -407,11 +451,14 @@ export function matchPractice(
 ) {
   const key = normalize(value)
   if (!key) return null
-  const hit =
-    item.answers.find((v) => v.aliases.includes(key)) ??
-    (key.endsWith('s')
-      ? item.answers.find((v) => v.aliases.includes(key.slice(0, -1)))
-      : undefined)
+  const find = (keys: string[]) =>
+    item.answers.filter((v) => v.aliases.some((alias) => keys.includes(alias)))
+  // A listed spelling wins. A form that fits two answers counts for neither.
+  const forms = find([
+    ...otherForms(value),
+    ...(key.endsWith('s') ? [key.slice(0, -1)] : []), // MP3s
+  ])
+  const hit = find([key])[0] ?? (forms.length === 1 ? forms[0] : undefined)
   if (!hit) return null
   const { answer, tier, depth } = hit
   return { answer, tier, depth }
