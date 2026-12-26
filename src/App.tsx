@@ -3,7 +3,7 @@ import { cue, unlockSound, isMuted, setMuted } from './sound'
 import { Flight } from './Flight'
 import { practice, type PracticeLog } from './practice'
 import { useEffect, useRef, useState } from 'react'
-import { api, read, demo, type Day, type Log, type Profile } from './api'
+import { api, read, type Day, type Log, type Profile } from './api'
 import { Countdown, Leaders, Modal, Player, Share } from './Community'
 
 type Screen =
@@ -645,6 +645,18 @@ export default function App() {
               flight resumes in this browser. New questions arrive at midnight
               in Toronto.
             </p>
+            <p>
+              <small>
+                An unofficial McMaster student game.{' '}
+                <a
+                  href="https://open-meteo.com/"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Weather by Open-Meteo
+                </a>
+              </small>
+            </p>
           </Modal>
         )}
         {error && (
@@ -662,19 +674,7 @@ export default function App() {
             </button>
           </Modal>
         )}
-        {demo && <small className="demo">Demo</small>}
       </section>
-      {screen === 'home' && (
-        <a
-          className="weather-credit"
-          href="https://open-meteo.com/"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Weather by Open-Meteo
-        </a>
-      )}
-      <footer>An unofficial McMaster student game</footer>
     </main>
   )
 }
