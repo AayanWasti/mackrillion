@@ -744,3 +744,33 @@ dialog input:focus-visible {
     font-size: 20px;
   }
 }
+
+/* Sized from the screen height, with limits for very small and large screens. */
+.next-question {
+  position: absolute;
+  left: 50%;
+  bottom: calc(clamp(10px, 3vh, 48px) + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 20;
+  width: min(86vw, 16em);
+  min-height: 48px;
+  padding: 0.45em 0.5em;
+  border: 4px solid #2a1027;
+  background: #ffd068;
+  color: #2a1027;
+  font: clamp(22px, 3.4vh, 44px)/1 Jersey, monospace;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.next-question:focus-visible {
+  outline: 2px solid #fff3d0;
+  outline-offset: 2px;
+}
+
+/* On upright screens the result card sits low, so lift it clear of the button. */
+@media (max-aspect-ratio: 1/1) {
+  .next-question ~ .award {
+    translate: 0 -72px;
+  }
+}

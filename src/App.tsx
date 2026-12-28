@@ -308,6 +308,8 @@ export default function App() {
       const wait = nextStart
         ? Date.parse(nextStart) - Date.now() - offset.current
         : 0
+      // Guests move on when they tap the button, so no clock runs while they read.
+      if (guest.current && !day?.completed) return
       timer = window.setTimeout(
         () => {
           if (day?.completed) {
@@ -388,6 +390,20 @@ export default function App() {
         </svg>
       </button>
       <section className="content">
+        {screen === 'settle' && guest.current && !day?.completed && (
+          <button
+            className="next-question"
+            autoFocus
+            onClick={() => {
+              setIndex(index + 1)
+              setAnswer('')
+              setRemaining(25)
+              setScreen('prompt')
+            }}
+          >
+            Next question →
+          </button>
+        )}
         {(screen === 'out' || screen === 'dive' || screen === 'settle') && (
           <div className="award" role="status">
             <span>{result ? result.answer : 'Time’s up'}</span>
