@@ -875,6 +875,22 @@ dialog.updates[open] {
   color: #f1d9b4;
   line-height: 1.45;
 }
+/* Phones hide scrollbars, so say when there is more to read. */
+.update-more {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  height: 64px;
+  margin-top: -64px;
+  pointer-events: none;
+  color: var(--gold);
+  background: linear-gradient(transparent, #2c152d 62%);
+  font:
+    19px/1 Jersey,
+    monospace;
+}
 .updates > .primary {
   flex: none;
   width: calc(100% - 8px);
