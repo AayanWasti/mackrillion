@@ -1,6 +1,6 @@
 # MacKrillion backend API
 
-The browser calls 13 functions through the official Supabase client. The server decides the questions, timing, depth and rankings; the frontend displays them.
+The browser calls 14 functions through the official Supabase client. The server decides the questions, timing, depth and rankings; the frontend displays them.
 
 - Exact request and response types: [`shared/api-contract.ts`](../shared/api-contract.ts)
 - Ready-made client: [`shared/mackrillion-api.ts`](../shared/mackrillion-api.ts)
@@ -22,13 +22,14 @@ The browser calls 13 functions through the official Supabase client. The server 
    ```
 
 3. On page load, call `initializePlayer()`. If `profile` is null, show the username form and call `createProfile()`.
-4. Call `getDailyStatus()`. If `diveStatus` is `active`, resume from `dive`. If it is `completed`, show results.
+4. Call `getDailyStatus()`. If `diveStatus` is `active`, resume from `dive`: show `currentQuestion`, or if `nextQuestionIndex` is set, the last of `responses` with a "Next question" button. Do not call `startDailyDive()` to resume, because it also starts a waiting question. If it is `completed`, show results.
 5. On "Start dive", call `startDailyDive()` and show `currentQuestion`.
 6. Send each answer with `submitAnswer(diveId, questionIndex, answer)`:
    - `correct: false` means it is not an accepted answer. Let the player try again. If `suggestion` is set, ask "Did you mean ...?" first: on a yes, call `submitAnswer()` with that text, and on a no, make no call. Capitals, accents and punctuation are ignored, and the singular and plural of an answer both count.
-   - `correct: true` means play the descent for `depthAwarded`, then show `dive.currentQuestion`.
-7. When the countdown reaches zero, call `timeoutQuestion(diveId, questionIndex)`. If `timedOut` is false and that question is still current, call it again after half a second.
-8. When `dive.status` is `completed`, call `getDiveResults(diveId)`.
+   - `correct: true` means play the descent for `depthAwarded`, then show a "Next question" button. No clock is running.
+7. When the countdown reaches zero, call `timeoutQuestion(diveId, questionIndex)`. If `timedOut` is false and that question is still current, call it again after half a second. Then show the same button.
+8. When the player taps it, call `startNextQuestion(diveId, dive.nextQuestionIndex)` and show `currentQuestion`.
+9. When `dive.status` is `completed`, call `getDiveResults(diveId)`.
 
 These calls replace `src/game.ts`, which should not ship in the live game because it contains an answer key.
 
@@ -42,9 +43,9 @@ const msLeft = () => Date.parse(dive.currentQuestion!.deadline) - (Date.now() + 
 const secondsShown = () => Math.min(25, Math.max(0, Math.ceil(msLeft() / 1000)))
 ```
 
-### Descent animation
+### Between questions
 
-The next question's 25 seconds start 4 seconds after the previous one ends (2 seconds before the first question). This covers the prototype's longest descent, about 3.2 seconds. The gap is fixed, so a longer animation uses answering time. Answers are accepted during the gap, so players with reduced motion can continue at once.
+The first question's 25 seconds start 2 seconds after `startDailyDive()`. Every later question starts when the player asks for it, so animations between questions can take any time. While a dive waits, `currentQuestion` is null, `nextQuestionIndex` is the question to start, and its category and prompt are not sent.
 
 ## Conventions
 
@@ -60,9 +61,10 @@ The next question's 25 seconds start 4 seconds after the previous one ends (2 se
 | Attempts | One dive per account per day. Starting again returns the unfinished dive. |
 | Wrong answers | Up to 30 per question. They change neither the clock nor the depth. |
 | Likely typos | One typo in a guess of 5 to 9 letters, or two in a longer one, returns the official answer as `suggestion`. It never does for guesses with digits, guesses equally close to two answers, or the last allowed guess. The typo counts as a wrong guess, the clock keeps running, and the rarity is not revealed. |
-| Timeout | Adds 0 m and moves on. |
-| Leaving the game | The clock never pauses. Questions time out one after another, so an abandoned dive ends within about 3.5 minutes. |
-| Resuming | A refresh returns to the same question with the same deadline. |
+| Next question | Waits for `startNextQuestion()`. Repeated calls, refreshes and second tabs never restart the clock. |
+| Timeout | Adds 0 m, then waits like any finished question. |
+| Leaving the game | An open question times out. A waiting dive stays open until midnight in Toronto after its game day, or 30 minutes after its last question ended if that is later. Then the unanswered questions add 0 m and the dive is ranked for the day it began. |
+| Resuming | A refresh returns to the same question with the same deadline, or to the same wait. |
 | Midnight | A dive that began before midnight continues and counts for the day it began. The new day's dive opens once it ends. |
 | Weekly ranking | Adds up completed dives from Monday to Sunday, Toronto time. |
 | Ranking | Equal depths share a rank: 1, 1, 3. Within a tie, whoever finished first is listed first. |
@@ -93,7 +95,8 @@ Every function can also return `INTERNAL_ERROR`, and every function except `init
 | `updateProfile(username, faculty)` | `update_profile(p_username, p_faculty)` | `INVALID_USERNAME`, `USERNAME_TAKEN`, `INVALID_FACULTY`, `PROFILE_NOT_FOUND`, `RATE_LIMITED` |
 | `getDailyStatus()` | `get_daily_status()` | `NO_DAILY_GAME` |
 | `startDailyDive()` | `start_daily_dive()` | `PROFILE_NOT_FOUND`, `NO_DAILY_GAME`, `ALREADY_COMPLETED` |
-| `submitAnswer(diveId, questionIndex, answer)` | `submit_answer(p_dive_id, p_question_index, p_answer)` | `DIVE_NOT_FOUND`, `QUESTION_EXPIRED`, `ALREADY_COMPLETED`, `INVALID_QUESTION_INDEX`, `INVALID_ANSWER`, `RATE_LIMITED` |
+| `startNextQuestion(diveId, questionIndex)` | `start_next_question(p_dive_id, p_question_index)` | `DIVE_NOT_FOUND`, `ALREADY_COMPLETED`, `INVALID_QUESTION_INDEX` |
+| `submitAnswer(diveId, questionIndex, answer)` | `submit_answer(p_dive_id, p_question_index, p_answer)` | `DIVE_NOT_FOUND`, `QUESTION_EXPIRED`, `ALREADY_COMPLETED`, `INVALID_QUESTION_INDEX`, `QUESTION_NOT_STARTED`, `INVALID_ANSWER`, `RATE_LIMITED` |
 | `timeoutQuestion(diveId, questionIndex)` | `timeout_question(p_dive_id, p_question_index)` | `DIVE_NOT_FOUND`, `INVALID_QUESTION_INDEX` |
 | `getDiveResults(diveId)` | `get_dive_results(p_dive_id)` | `DIVE_NOT_FOUND`, `DIVE_NOT_COMPLETED` |
 | `getDailyLeaderboard()` | `get_daily_leaderboard()` | `NO_DAILY_GAME` |
@@ -115,6 +118,7 @@ Every function can also return `INTERNAL_ERROR`, and every function except `init
 | `DIVE_NOT_FOUND` | Unknown dive, or another player's | Call `getDailyStatus()` |
 | `DIVE_NOT_COMPLETED` | Results requested too early | Continue the dive |
 | `INVALID_QUESTION_INDEX` | Not the current question, including one already answered | Call `getDailyStatus()` |
+| `QUESTION_NOT_STARTED` | An answer to a question that is still waiting | Call `startNextQuestion()` |
 | `INVALID_ANSWER` | Empty, only punctuation, or over 120 characters. **Not** the code for a wrong answer | Ask for an answer |
 | `QUESTION_EXPIRED` | The answer arrived after the deadline | Call `timeoutQuestion()` for the new state |
 | `RATE_LIMITED` | Over 30 wrong guesses on a question, a second username change within 7 days, or too many new players on one network | Show the message |
@@ -196,11 +200,17 @@ An active `Dive`.
       "prompt": "Name a building on McMaster's campus.",
       "startsAt": "2026-12-23T21:52:03.993Z",
       "deadline": "2026-12-23T21:52:28.993Z"
-    }
+    },
+    "nextQuestionIndex": null,
+    "waitingUntil": null
   },
   "error": null
 }
 ```
+
+### `startNextQuestion(diveId, 1)`
+
+The same shape as `startDailyDive()`, with question 1 in `currentQuestion`. Before the call, the dive has `"currentQuestion": null, "nextQuestionIndex": 1, "waitingUntil": "2026-12-24T05:00:00.000Z"`.
 
 ### `submitAnswer(diveId, 0, "musc")`
 
@@ -294,7 +304,9 @@ Shortened: a completed dive has seven responses. The second one illustrates a ti
       "serverTime": "2026-12-23T21:52:02.056Z",
       "completedAt": "2026-12-23T21:52:02.051Z",
       "questionCount": 7,
-      "currentQuestion": null
+      "currentQuestion": null,
+      "nextQuestionIndex": null,
+      "waitingUntil": null
     },
     "stats": {
       "dailyRank": 1,

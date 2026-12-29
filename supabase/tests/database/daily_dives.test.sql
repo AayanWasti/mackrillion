@@ -33,6 +33,8 @@ create function pg_temp.dive(n int) returns text language sql as
   $$ select quote_literal(id) from public.dive_attempts where player_id = pg_temp.uid(n) order by started_at desc limit 1 $$;
 create function pg_temp.answer(n int, i int, a text) returns jsonb language sql as
   $$ select pg_temp.api(n, format('submit_answer(%s, %s, %L)', pg_temp.dive(n), i, a)) $$;
+create function pg_temp.next(n int, i int) returns jsonb language sql as
+  $$ select pg_temp.api(n, format('start_next_question(%s, %L)', pg_temp.dive(n), i)) $$;
 -- Plays a whole dive with one answer per character: c, u, r, v, d, o, or - to let time run out.
 create function pg_temp.play(n int, answers text) returns void language plpgsql as $$
 declare i int; r jsonb;
@@ -40,6 +42,10 @@ begin
   r := pg_temp.api(n, 'start_daily_dive()');
   if r -> 'data' = 'null' then raise exception 'could not start: %', r; end if;
   for i in 0..6 loop
+    if i > 0 then
+      r := pg_temp.next(n, i);
+      if r -> 'data' = 'null' then raise exception 'question % did not open: %', i, r; end if;
+    end if;
     if substr(answers, i + 1, 1) = '-' then perform pg_temp.skip(30);
     else
       perform pg_temp.skip(5);
@@ -109,22 +115,49 @@ select is(pg_temp.api(1, format('timeout_question(%s, 0)', pg_temp.dive(1))) #>>
 select is(pg_temp.code(1, format('timeout_question(%s, 3)', pg_temp.dive(1))), 'INVALID_QUESTION_INDEX', 'cannot time out a later question');
 truncate r; insert into r select pg_temp.answer(1, 0, '  the MUSC! ') -> 'data';
 select is(d - 'dive', '{"correct":true,"answer":"McMaster University Student Centre","rarityTier":"common","rarityLabel":"Common","depthAwarded":100,"suggestion":null}', 'an alias scores its official answer') from r;
-select is(d #>> '{dive,currentQuestion,startsAt}', '2027-03-08T17:00:14.000Z', 'transition before the next question') from r;
+select is(d #> '{dive,currentQuestion}', 'null', 'no question is open while waiting') from r;
+select is(d #>> '{dive,nextQuestionIndex}', '1', 'the next question is waiting') from r;
+select is(d #>> '{dive,status}', 'active', 'a waiting dive is still active') from r;
+select is(d #>> '{dive,waitingUntil}', '2027-03-09T05:00:00.000Z', 'it waits until midnight in Toronto') from r;
+select ok(d::text !~ 'Prompt 1', 'the waiting prompt is not sent') from r;
+select is(pg_temp.code(1, format('submit_answer(%s, 1, %L)', pg_temp.dive(1), 'o')), 'QUESTION_NOT_STARTED', 'no answers before the clock starts');
+select is(pg_temp.api(1, format('timeout_question(%s, 1)', pg_temp.dive(1))) #>> '{data,timedOut}', 'false', 'a waiting question cannot time out');
 select is(pg_temp.code(1, format('submit_answer(%s, 0, %L)', pg_temp.dive(1), 'o')), 'INVALID_QUESTION_INDEX', 'a question scores once');
-select pg_temp.skip(28.999);
+select pg_temp.skip(7200);
+select is(pg_temp.api(1, 'get_daily_status()') #>> '{data,dive,nextQuestionIndex}', '1', 'refreshing two hours later leaves it waiting');
+select is(pg_temp.api(1, 'get_daily_status()') #> '{data,dive,currentQuestion}', 'null', 'and does not open it');
+select is(pg_temp.next(1, 2) #>> '{error,code}', 'INVALID_QUESTION_INDEX', 'cannot open a later question');
+select is(pg_temp.next(1, 0) #>> '{error,code}', 'INVALID_QUESTION_INDEX', 'cannot reopen a finished question');
+select is(pg_temp.next(1, null) #>> '{error,code}', 'INVALID_QUESTION_INDEX', 'a question number is needed');
+select is(pg_temp.code(2, format('start_next_question(%s, 1)', pg_temp.dive(1))), 'DIVE_NOT_FOUND', 'cannot open someone else''s question');
+select is(pg_temp.code(null, format('start_next_question(%s, 1)', pg_temp.dive(1))), 'UNAUTHORIZED', 'a session is needed');
+truncate r; insert into r select pg_temp.next(1, 1) -> 'data';
+select is(d #>> '{currentQuestion,prompt}', 'Prompt 1', 'starting reveals the question') from r;
+select is(d #>> '{currentQuestion,deadline}', '2027-03-08T19:00:35.000Z', 'with a fresh 25 seconds') from r;
+select is(d #> '{nextQuestionIndex}', 'null', 'nothing is waiting while a question is open') from r;
+select is(d #> '{waitingUntil}', 'null', 'and no wait limit applies') from r;
+select pg_temp.skip(10);
+select is(pg_temp.next(1, 1) #>> '{data,currentQuestion,deadline}', '2027-03-08T19:00:35.000Z', 'a second tap keeps the deadline');
+select is(pg_temp.api(1, 'start_daily_dive()') #>> '{data,currentQuestion,deadline}', '2027-03-08T19:00:35.000Z', 'and so does starting again');
+select pg_temp.skip(14.999);
 select is(pg_temp.api(1, format('timeout_question(%s, 1)', pg_temp.dive(1))) #>> '{data,timedOut}', 'false', 'one millisecond left');
 select pg_temp.skip(0.001);
 select is(pg_temp.code(1, format('submit_answer(%s, 1, %L)', pg_temp.dive(1), 'o')), 'QUESTION_EXPIRED', 'late answer refused at the deadline');
 truncate r; insert into r select pg_temp.api(1, format('timeout_question(%s, 1)', pg_temp.dive(1))) -> 'data';
 select is(d #>> '{timedOut}', 'true', 'timed out') from r;
 select is(d #>> '{dive,totalDepth}', '100', 'a timeout adds nothing and removes nothing') from r;
-select is(d #>> '{dive,currentQuestion,questionIndex}', '2', 'moves to the next question') from r;
+select is(d #>> '{dive,nextQuestionIndex}', '2', 'waits after a timeout too') from r;
+select is(pg_temp.api(1, 'start_daily_dive()') #>> '{data,currentQuestion,prompt}', 'Prompt 2', 'the earlier frontend moves on with start_daily_dive');
 select pg_temp.answer(1, 2, 'wrong ' || g) from generate_series(1, 30) g;
 select is(pg_temp.code(1, format('submit_answer(%s, 2, %L)', pg_temp.dive(1), 'o')), 'RATE_LIMITED', 'guess limit');
 select pg_temp.skip(3600);
 truncate r; insert into r select pg_temp.api(1, 'get_daily_status()') -> 'data';
-select is(d ->> 'diveStatus', 'completed', 'the clock runs while the player is away') from r;
-select is(d #>> '{dive,completedAt}', '2027-03-08T17:03:04.000Z', 'finished when the last deadline passed') from r;
+select is(d #>> '{dive,nextQuestionIndex}', '3', 'an open question times out while the player is away, then the dive waits') from r;
+select pg_temp.next(1, i), pg_temp.skip(30) from generate_series(3, 6) i;
+truncate r; insert into r select pg_temp.api(1, 'get_daily_status()') -> 'data';
+select is(d ->> 'diveStatus', 'completed', 'question seven ends the dive without another wait') from r;
+select is(d #> '{dive,nextQuestionIndex}', 'null', 'nothing waits after question seven') from r;
+select is(pg_temp.next(1, 6) #>> '{error,code}', 'ALREADY_COMPLETED', 'a finished dive cannot continue');
 select is(jsonb_array_length(d #> '{dive,responses}'), 7, 'seven responses') from r;
 select is(pg_temp.code(1, 'start_daily_dive()'), 'ALREADY_COMPLETED', 'one dive a day');
 select is(pg_temp.code(1, format('submit_answer(%s, 0, %L)', pg_temp.dive(1), 'o')), 'ALREADY_COMPLETED', 'a finished dive is closed');
@@ -166,11 +199,23 @@ select pg_temp.skip(20); select pg_temp.answer(6, 0, 'o'); select pg_temp.skip(2
 select is(pg_temp.api(6, 'get_daily_status()') #>> '{data,gameDate}', '2027-03-08', 'a dive continues past midnight');
 select is(pg_temp.api(6, 'start_daily_dive()') #>> '{data,gameDate}', '2027-03-08', 'and must be finished first');
 select is(pg_temp.api(1, 'get_daily_leaderboard()') #> '{data,entries}', '[]', 'the new day starts empty');
-select pg_temp.skip(600);
+select is(pg_temp.api(6, 'get_daily_status()') #>> '{data,dive,currentQuestion,deadline}', '2027-03-09T05:00:35.000Z', 'opened after midnight');
+select pg_temp.skip(25);
+select is(pg_temp.api(6, 'get_daily_status()') #>> '{data,dive,waitingUntil}', '2027-03-09T05:30:35.000Z', 'near midnight the wait is 30 minutes');
+select pg_temp.skip(1799);
+select is(pg_temp.api(6, 'get_daily_status()') #>> '{data,dive,nextQuestionIndex}', '2', 'still waiting a second before the limit');
+select pg_temp.skip(1);
+truncate r; insert into r select private.dive_state((select id from public.dive_attempts where player_id = pg_temp.uid(6)));
+select is(pg_temp.next(6, 2) #>> '{error,code}', 'ALREADY_COMPLETED', 'too late at the limit');
+select is((select jsonb_build_array(status, total_depth, private.iso(completed_at)) from public.dive_attempts where player_id = pg_temp.uid(6)),
+  '["completed", 1000, "2027-03-09T05:30:35.000Z"]', 'the dive closed at the limit and kept its depth');
+select is((select count(*) || '/' || count(*) filter (where timed_out and depth_awarded = 0) from public.dive_responses r2 join public.dive_attempts a on a.id = r2.dive_id
+  where a.player_id = pg_temp.uid(6)), '7/6', 'the other six questions scored 0');
 select is(pg_temp.api(6, 'start_daily_dive()') #>> '{data,gameDate}', '2027-03-09', 'then the new day opens');
 select is((select total_depth::int from public.dive_attempts a join public.daily_games g on g.id = a.daily_game_id
   where player_id = pg_temp.uid(6) and game_date = '2027-03-08'), 1000, 'the late dive counts for the day it began');
 
+select pg_temp.skip(30); select pg_temp.next(6, i), pg_temp.skip(30) from generate_series(1, 6) i;
 select pg_temp.at('2027-03-09 09:00 America/Toronto'); select pg_temp.play(1, 'uuuuuuu');
 select is(pg_temp.api(1, 'get_dive_history()') #> '{data,stats}', '{"currentStreak":2,"longestStreak":2,"personalBestDepth":1750,"averageDepth":925,"totalCompletedDives":2,"dailyRank":1,"dailyPercentBeaten":100.0,"latestDiveIsPersonalBest":true}', 'statistics');
 select pg_temp.at('2027-03-10 09:00 America/Toronto');
@@ -199,7 +244,12 @@ select pg_temp.at('2027-03-15 00:00 America/Toronto');
 select is(pg_temp.api(1, 'get_weekly_leaderboard()') #> '{data}' ->> 'totalPlayers', '0', 'a new week starts empty');
 select pg_temp.api(7, $$create_profile('Quitter', null)$$); select pg_temp.api(7, 'start_daily_dive()'); select pg_temp.answer(7, 0, 'r');
 select pg_temp.at('2027-03-15 12:00 America/Toronto');
-select is(pg_temp.api(1, 'get_daily_leaderboard()') #>> '{data,entries,0,depth}', '450', 'abandoned dives are finished and ranked');
+select is(pg_temp.api(1, 'get_daily_leaderboard()') #> '{data,entries}', '[]', 'a waiting dive is not ranked yet');
+select is(pg_temp.api(1, 'get_weekly_leaderboard()') #>> '{data,totalPlayers}', '0', 'nor in the weekly ranking');
+select pg_temp.at('2027-03-16 00:00 America/Toronto');
+select is(pg_temp.api(1, 'get_weekly_leaderboard()') #>> '{data,entries,0,depth}', '450', 'abandoned dives are finished at midnight and ranked');
+select is(pg_temp.api(7, 'get_dive_history()') #>> '{data,stats,currentStreak}', '1', 'and count for the streak');
+select is(pg_temp.api(7, 'get_dive_history()') #>> '{data,dives,0,gameDate}', '2027-03-15', 'for the day they began');
 
 -- Security ---------------------------------------------------------------------------------------------
 select is((select count(*)::int from pg_tables where schemaname = 'public' and not rowsecurity), 0, 'every public table has row level security');
@@ -218,8 +268,8 @@ select is((select array_agg(p.proname::text order by p.proname::text collate "C"
   where p.pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute')
     and not exists (select 1 from pg_depend e where e.objid = p.oid and e.deptype = 'e') and p.prosecdef),
   array['create_profile', 'get_daily_leaderboard', 'get_daily_status', 'get_dive_history', 'get_dive_results', 'get_faculty_leaderboard',
-    'get_profile', 'get_weekly_leaderboard', 'initialize_player', 'start_daily_dive', 'submit_answer', 'timeout_question', 'update_profile'],
-  'exactly 13 functions are callable');
+    'get_profile', 'get_weekly_leaderboard', 'initialize_player', 'start_daily_dive', 'start_next_question', 'submit_answer', 'timeout_question', 'update_profile'],
+  'exactly 14 functions are callable');
 
 select * from finish();
 rollback;

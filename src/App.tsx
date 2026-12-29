@@ -130,15 +130,25 @@ export default function App() {
     setScreen('results')
   }
   async function resume(d: Day) {
-    if (d.completed) return finish(d)
+    if (d.completed) {
+      sync(d)
+      return finish(d)
+    }
     const i = d.questions.findIndex((q) => q.status === 'open')
-    if (i < 0 || !d.dive_id) throw Error('Question unavailable. Please retry.')
+    const next = d.questions.findIndex((q) => q.status === 'ready')
+    if ((i < 0 && next < 1) || !d.dive_id)
+      throw Error('Question unavailable. Please retry.')
     sync(d)
     setDepth(d.total_depth)
-    setIndex(i)
+    setIndex(i < 0 ? next - 1 : i)
     setAnswer('')
     setWrong(false)
     setOffer(null)
+    if (i < 0) {
+      // Between questions: show the last result and wait for the button.
+      setScreen('settle')
+      return
+    }
     setRemaining(
       Math.min(
         25,
@@ -162,11 +172,9 @@ export default function App() {
       const d = await read(api.getDailyStatus())
       if (request !== epoch.current) return
       if (p && !d.completed && d.dive_id) {
-        const active = await read(api.startDailyDive())
-        if (request !== epoch.current) return
+        // Resuming must never start a waiting question, so nothing is started here.
         setProfile(p)
-        sync(active)
-        return resume(active)
+        return resume(d)
       }
       setProfile(p)
       sync(d)
@@ -280,14 +288,11 @@ export default function App() {
         resume(
           guest.current
             ? guest.current.start(index)
-            : day && question?.starts_at && question.status === 'open'
-              ? {
-                  ...day,
-                  server_time: new Date(
-                    Date.now() + offset.current,
-                  ).toISOString(),
-                }
-              : await read(api.startDailyDive()),
+            : await read(
+                index && day?.dive_id
+                  ? api.startNextQuestion(day.dive_id, index)
+                  : api.startDailyDive(),
+              ),
         ),
       )
     if (screen === 'out') after(520, 'dive')
@@ -302,26 +307,11 @@ export default function App() {
       )
     }
     if (screen === 'settle') {
-      // The answer response already carries the next live question. Let the
-      // flight use the gap without another round trip or restarting its clock.
-      const nextStart = day?.questions[index + 1]?.starts_at
-      const wait = nextStart
-        ? Date.parse(nextStart) - Date.now() - offset.current
-        : 0
-      // Guests move on when they tap the button, so no clock runs while they read.
-      if (guest.current && !day?.completed) return
+      // Players move on when they tap the button, so no clock runs while they read.
+      if (!day?.completed) return
       timer = window.setTimeout(
-        () => {
-          if (day?.completed) {
-            run(() => finish(day))
-            return
-          }
-          setIndex(index + 1)
-          setAnswer('')
-          setRemaining(25)
-          setScreen('prompt')
-        },
-        Math.max(reduced ? 0 : 480, wait),
+        () => run(() => finish(day)),
+        reduced ? 0 : 480,
       )
     }
     return () => {
@@ -390,7 +380,7 @@ export default function App() {
         </svg>
       </button>
       <section className="content">
-        {screen === 'settle' && guest.current && !day?.completed && (
+        {screen === 'settle' && !day?.completed && (
           <button
             className="next-question"
             autoFocus
@@ -657,9 +647,9 @@ export default function App() {
               answers take you higher.
             </p>
             <p>
-              Retry until time runs out. A timeout adds no altitude. Your ranked
-              flight resumes in this browser. New questions arrive at midnight
-              in Toronto.
+              Retry until time runs out. A timeout adds no altitude. Rest
+              between questions if you like. Your ranked flight waits in this
+              browser until midnight in Toronto, when new questions arrive.
             </p>
             <p>
               <small>
@@ -693,4 +683,4 @@ export default function App() {
       </section>
     </main>
   )
-}
+}

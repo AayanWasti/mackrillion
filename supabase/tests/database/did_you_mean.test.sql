@@ -54,6 +54,7 @@ from public.dive_attempts where id = current_setting('test.dive')::uuid;
 
 update public.dive_attempts set wrong_guesses = 28 where id = current_setting('test.dive')::uuid;
 set local role authenticated;
+select lives_ok(format('select public.start_next_question(%L, 1)', current_setting('test.dive')), 'the next question opens');
 select is(pg_temp.say(1, 'Westdle') ->> 'suggestion', 'Westdale', 'the 29th wrong guess still gets an offer');
 select is(pg_temp.say(1, 'Westdle') ->> 'suggestion', null, 'the 30th does not, as no guess is left for a yes');
 reset role;

@@ -22,7 +22,7 @@ export type ApiErrorCode =
   | 'USERNAME_TAKEN' | 'INVALID_USERNAME' | 'INVALID_FACULTY'
   | 'PROFILE_NOT_FOUND' | 'PROFILE_EXISTS'
   | 'NO_DAILY_GAME' | 'ALREADY_COMPLETED' | 'DIVE_NOT_FOUND' | 'DIVE_NOT_COMPLETED'
-  | 'INVALID_QUESTION_INDEX' | 'INVALID_ANSWER' | 'QUESTION_EXPIRED'
+  | 'INVALID_QUESTION_INDEX' | 'QUESTION_NOT_STARTED' | 'INVALID_ANSWER' | 'QUESTION_EXPIRED'
   | 'UNAUTHORIZED' | 'RATE_LIMITED'
   | 'INTERNAL_ERROR' // network failure or anything unexpected
 
@@ -77,8 +77,12 @@ export interface Dive {
   completedAt: Timestamp | null
   /** Compare deadlines with this, never with the device clock. */
   serverTime: Timestamp
-  /** Null when the dive is completed. */
+  /** Null when the dive is completed, or while it waits for startNextQuestion. */
   currentQuestion: CurrentQuestion | null
+  /** The question waiting to be started, 1 to 6. Null if one is open or the dive is completed. */
+  nextQuestionIndex: number | null
+  /** When a waiting dive closes by itself. Null unless nextQuestionIndex is set. */
+  waitingUntil: Timestamp | null
   /** Finished questions, in order. */
   responses: DiveResponse[]
 }
@@ -193,6 +197,8 @@ export interface MacKrillionApi {
   updateProfile(username: string, faculty: Faculty | null): Promise<ApiResponse<Profile>>
   getDailyStatus(): Promise<ApiResponse<DailyStatus>>
   startDailyDive(): Promise<ApiResponse<Dive>>
+  /** Reveals the waiting question and starts its 25 seconds. Repeating it never restarts the clock. */
+  startNextQuestion(diveId: Uuid, questionIndex: number): Promise<ApiResponse<Dive>>
   submitAnswer(diveId: Uuid, questionIndex: number, answer: string): Promise<ApiResponse<AnswerResult>>
   timeoutQuestion(diveId: Uuid, questionIndex: number): Promise<ApiResponse<TimeoutResult>>
   getDiveResults(diveId: Uuid): Promise<ApiResponse<DiveResults>>

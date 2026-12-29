@@ -55,6 +55,10 @@ check answer '"correct": true' 1
 check answer INVALID_QUESTION_INDEX 19
 [ "$(sql -c "select total_depth from public.dive_attempts where id = '$dive'")" = 100 ] && echo "ok - scored once"
 
+many 20 next "$winner" "start_next_question('$dive', 1)"
+check next '"error": null' 20
+[ "$(cat "$OUT"/next.* | grep -o '"deadline": "[^"]*"' | sort -u | wc -l)" = 1 ] && echo "ok - the clock started once"
+
 many 40 guess "$winner" "submit_answer('$dive', 1, 'wrong %i')"
 check guess '"correct": false' 30
 check guess RATE_LIMITED 10
