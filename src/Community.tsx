@@ -12,10 +12,12 @@ import {
 } from './api'
 export function Modal({
   title,
+  className,
   close,
   children,
 }: {
   title: string
+  className?: string
   close?: () => void
   children: ReactNode
 }) {
@@ -32,7 +34,7 @@ export function Modal({
   }, [])
   return (
     <dialog
-      className={title === 'Leaderboard' ? 'leaderboard' : undefined}
+      className={title === 'Leaderboard' ? 'leaderboard' : className}
       ref={ref}
       aria-labelledby="panel-title"
       onCancel={(e) => {

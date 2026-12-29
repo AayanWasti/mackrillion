@@ -774,3 +774,124 @@ dialog input:focus-visible {
     translate: 0 -72px;
   }
 }
+
+/* "What's new": opens once after an update, and from the home screen button. */
+.view-updates {
+  position: absolute;
+  z-index: 3;
+  left: 14px;
+  top: 14px;
+  height: 34px;
+  padding: 0 10px 2px;
+  color: #fff3ce;
+  background: linear-gradient(#872143, #5c1536);
+  border: 2px solid #ffda81;
+  box-shadow:
+    0 0 0 3px #27132b,
+    0 6px #27132b,
+    inset 0 -4px #470f2f,
+    inset 0 3px #b34758;
+  font:
+    20px/1 Jersey,
+    monospace;
+}
+.view-updates:hover {
+  filter: brightness(1.15);
+}
+dialog.updates[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: min(92vw, 500px);
+  max-height: min(100dvh - 32px, 640px);
+  padding: 20px;
+  background: linear-gradient(140deg, #411933, #221328);
+  border: 3px solid #efba64;
+  box-shadow:
+    0 0 0 4px #271028,
+    0 8px #250f25,
+    inset 0 0 0 4px #6e253e;
+}
+.updates h2 {
+  color: var(--gold);
+}
+.updates header button:not(.primary) {
+  color: #fff3ce;
+  background: linear-gradient(#872143, #5c1536);
+  border: 2px solid #ffda81;
+  border-radius: 0;
+}
+.update-list {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 10px;
+  scrollbar-color: #efba64 #27132b;
+  scrollbar-width: thin;
+}
+.update-list:focus-visible {
+  outline: none;
+  scrollbar-color: #ffd777 #471330;
+}
+.update-list h3 {
+  margin: 0 0 10px;
+  font-size: 21px;
+  color: #ffc1a0;
+}
+.update-list section + section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 2px solid #74405a;
+}
+.update-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.update-list li + li {
+  margin-top: 14px;
+}
+.update-list strong {
+  display: block;
+  font:
+    25px/1.05 Jersey,
+    monospace;
+  color: #fff3ce;
+}
+.update-list strong::before {
+  content: '✦ ';
+  color: var(--gold);
+}
+.update-list p {
+  margin: 4px 0 0;
+  color: #f1d9b4;
+  line-height: 1.45;
+}
+.updates > .primary {
+  flex: none;
+  width: calc(100% - 8px);
+  margin: 18px 4px 8px;
+}
+@media (max-height: 510px) {
+  .view-updates {
+    left: 6px;
+    top: 5px;
+    height: 26px;
+    font-size: 16px;
+  }
+  dialog.updates[open] {
+    padding: 12px;
+  }
+  .updates > .primary {
+    margin-top: 10px;
+    padding: 5px;
+    font-size: 20px;
+  }
+}
+/* Keep the title clear of the corner buttons on phones. */
+@container (width < 540px) and (height >= 510px) {
+  .home header {
+    padding-top: max(5cqh, 46px);
+  }
+}

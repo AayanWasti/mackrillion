@@ -5,6 +5,8 @@ import { practice, type PracticeLog } from './practice'
 import { useEffect, useRef, useState } from 'react'
 import { api, read, type Day, type Log, type Profile } from './api'
 import { Countdown, Leaders, Modal, Player, Share } from './Community'
+import { hasNewUpdate, markUpdatesSeen } from './changelog'
+import { WhatsNew } from './WhatsNew'
 
 type Screen =
   'home' | 'dive' | 'play' | 'intro' | 'prompt' | 'out' | 'settle' | 'results'
@@ -54,7 +56,9 @@ export default function App() {
     setScreen('intro')
   }
   const [profile, setProfile] = useState<Profile | null>(null)
-  const [panel, open] = useState<'profile' | 'board' | 'rules' | null>(null)
+  const [panel, open] = useState<
+    'profile' | 'board' | 'rules' | 'updates' | null
+  >(null)
   const [day, setDay] = useState<Day>()
   const [log, setLog] = useState<Log | PracticeLog>()
   const [error, fail] = useState('')
@@ -200,6 +204,11 @@ export default function App() {
     )
     return () => clearTimeout(timer)
   }, [reset, screen, error, busy])
+  useEffect(() => {
+    // Wait for the home screen to settle: a resumed flight must not be covered.
+    if (screen !== 'home' || !day || busy || error || panel) return
+    if (hasNewUpdate()) open('updates')
+  }, [screen, day, busy, error, panel])
   function start() {
     if (day?.completed) {
       run(() => finish(day))
@@ -405,6 +414,9 @@ export default function App() {
         )}
         {(screen === 'home' || screen === 'intro') && (
           <div className="home" inert={screen !== 'home'}>
+            <button className="view-updates" onClick={() => open('updates')}>
+              View updates
+            </button>
             <header>
               <h1>
                 Mac<span>Krillion</span>
@@ -639,6 +651,14 @@ export default function App() {
           />
         )}
         {panel === 'board' && <Leaders close={() => open(null)} />}
+        {panel === 'updates' && (
+          <WhatsNew
+            close={() => {
+              markUpdatesSeen()
+              open(null)
+            }}
+          />
+        )}
         {panel === 'rules' && (
           <Modal title="How to play" close={() => open(null)}>
             <p>
