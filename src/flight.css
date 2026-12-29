@@ -102,6 +102,13 @@ nav button,
     inset 0 3px #b34758;
   border-radius: 0;
 }
+/* These turn yellow on hover, so drop the maroon strips inside them too. */
+nav button:hover,
+.actions button:not(.primary):hover {
+  box-shadow:
+    0 0 0 3px #27132b,
+    0 6px #27132b;
+}
 nav {
   margin: 4px 0 0;
   gap: 12px;
