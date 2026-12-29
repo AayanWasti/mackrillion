@@ -170,11 +170,11 @@ interface Leaderboard {
 export interface DailyLeaderboard extends Leaderboard { gameNumber: number; gameDate: GameDate }
 export interface WeeklyLeaderboard extends Leaderboard { weekStart: GameDate; weekEnd: GameDate }
 
+/** All time: it never resets. */
 export interface FacultyLeaderboard {
-  gameDate: GameDate
   minimumParticipants: number
+  /** averageDepth is per finished dive; participants counts different players. */
   entries: { rank: number; faculty: Faculty; averageDepth: number; participants: number }[]
-  resetsAt: Timestamp
 }
 
 export interface DiveHistory {

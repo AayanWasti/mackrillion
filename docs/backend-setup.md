@@ -15,6 +15,7 @@ The migrations do not change dashboard settings. Steps 2 to 4 are manual.
    6. `supabase/migrations/20261225070000_did_you_mean.sql`
    7. `supabase/migrations/20261225230000_username_filter_v2.sql`
    8. `supabase/migrations/20261229210000_start_next_question.sql`. Run it before deploying a frontend that calls `startNextQuestion()`
+   9. `supabase/migrations/20261229220000_faculty_all_time.sql`
 
    The third replaces the first version of the game. It moves the old tables, with any questions in them, to a schema called `legacy` that the game does not use.
 2. **Turn on anonymous sign-ins** on the [Auth providers page](https://supabase.com/dashboard/project/_/auth/providers).
@@ -102,7 +103,7 @@ The tests need the [Supabase CLI](https://supabase.com/docs/guides/local-develop
 npx supabase init       # first time only; keep the existing files
 npx supabase start
 npx supabase db reset   # runs the migrations, then loads supabase/seed.sql
-npx supabase test db    # 426 checks
+npx supabase test db    # 430 checks
 bash supabase/tests/concurrency.sh
 ```
 
@@ -115,7 +116,7 @@ To use the frontend with the local database, set `enable_anonymous_sign_ins = tr
 | Area | Status |
 | --- | --- |
 | Migrations on top of the first version, with its data in place | Tested on Postgres 16 |
-| Profiles, gameplay, timing, rankings, streaks, clock changes, permissions | 160 automated checks pass |
+| Profiles, gameplay, timing, rankings, streaks, clock changes, permissions | 164 automated checks pass |
 | Username filter; singular and plural answers | 188 and 48 automated checks pass |
 | Simultaneous usernames, starts, answers, next questions and guesses | Concurrency test passes |
 | `shared/mackrillion-api.ts` with `@supabase/supabase-js` | Tested through PostgREST 16.8 with a stand-in for Supabase Auth |

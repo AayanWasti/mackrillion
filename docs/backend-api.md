@@ -101,7 +101,7 @@ Every function can also return `INTERNAL_ERROR`, and every function except `init
 | `getDiveResults(diveId)` | `get_dive_results(p_dive_id)` | `DIVE_NOT_FOUND`, `DIVE_NOT_COMPLETED` |
 | `getDailyLeaderboard()` | `get_daily_leaderboard()` | `NO_DAILY_GAME` |
 | `getWeeklyLeaderboard()` | `get_weekly_leaderboard()` | None |
-| `getFacultyLeaderboard()` | `get_faculty_leaderboard()` | `NO_DAILY_GAME` |
+| `getFacultyLeaderboard()` | `get_faculty_leaderboard()` | None |
 | `getDiveHistory()` | `get_dive_history()` | None |
 
 ### Error codes
@@ -392,12 +392,13 @@ Shortened: a completed dive has seven responses. The second one illustrates a ti
 
 ### `getFacultyLeaderboard()`
 
-The entry is an illustration. A faculty appears once five of its players finish.
+All time: it never resets, and it works on days without a game. `averageDepth` is the average of every finished dive by the faculty's players, and `participants` counts different players. Dives count for the faculty now on the player's profile.
+
+The entry is an illustration. A faculty appears once five of its players have finished a dive.
 
 ```json
 {
   "data": {
-    "gameDate": "2026-12-23",
     "entries": [
       {
         "rank": 1,
@@ -406,7 +407,6 @@ The entry is an illustration. A faculty appears once five of its players finish.
         "participants": 5
       }
     ],
-    "resetsAt": "2026-12-24T05:00:00.000Z",
     "minimumParticipants": 5
   },
   "error": null
