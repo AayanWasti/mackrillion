@@ -253,7 +253,7 @@ export function Leaders({ close }: { close: () => void }) {
           [
             'Today’s altitude',
             'Total altitude this week',
-            'Today’s average altitude by faculty',
+            'Average altitude per flight, all time',
           ][tab]
         }
       </p>
@@ -266,7 +266,7 @@ export function Leaders({ close }: { close: () => void }) {
       ) : !rows.length && !outside ? (
         <p>
           {team
-            ? 'A faculty appears once 5 of its players finish today.'
+            ? 'A faculty appears once 5 of its players finish a flight.'
             : 'No flights yet.'}
         </p>
       ) : (

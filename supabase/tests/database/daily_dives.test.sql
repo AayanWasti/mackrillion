@@ -189,6 +189,9 @@ insert into public.dive_attempts (player_id, daily_game_id, started_at, status, 
   select pg_temp.uid(n), g.id, private.clock(), 'completed', case when n < 16 then n * 100 else 50 end, private.clock(), null
   from generate_series(11, 80) n, public.daily_games g where g.game_date = '2027-03-08';
 select is(pg_temp.api(1, 'get_faculty_leaderboard()') #> '{data,entries}', '[{"rank":1,"faculty":"Humanities","averageDepth":1300,"participants":5}]', 'faculty average; hidden and small faculties excluded');
+update public.profiles set faculty = 'Business' where id in (select pg_temp.uid(n) from generate_series(16, 20) n);
+select is(pg_temp.api(1, 'get_faculty_leaderboard()') #> '{data}', '{"minimumParticipants":5,"entries":[{"rank":1,"faculty":"Humanities","averageDepth":1300,"participants":5},{"rank":2,"faculty":"Business","averageDepth":50,"participants":5}]}', 'faculties are ranked, with no reset time');
+update public.profiles set faculty = 'Prefer not to say' where id in (select pg_temp.uid(n) from generate_series(16, 20) n);
 select is(jsonb_array_length(pg_temp.api(5, 'get_daily_leaderboard()') #> '{data,entries}'), 50, 'top 50 only');
 select is(pg_temp.api(5, 'get_daily_leaderboard()') #>> '{data,you,rank}', '75', 'your rank outside the top 50');
 
@@ -199,6 +202,7 @@ select pg_temp.skip(20); select pg_temp.answer(6, 0, 'o'); select pg_temp.skip(2
 select is(pg_temp.api(6, 'get_daily_status()') #>> '{data,gameDate}', '2027-03-08', 'a dive continues past midnight');
 select is(pg_temp.api(6, 'start_daily_dive()') #>> '{data,gameDate}', '2027-03-08', 'and must be finished first');
 select is(pg_temp.api(1, 'get_daily_leaderboard()') #> '{data,entries}', '[]', 'the new day starts empty');
+select is(pg_temp.api(1, 'get_faculty_leaderboard()') #> '{data,entries}', '[{"rank":1,"faculty":"Humanities","averageDepth":1300,"participants":5}]', 'faculties do not reset at midnight');
 select is(pg_temp.api(6, 'get_daily_status()') #>> '{data,dive,currentQuestion,deadline}', '2027-03-09T05:00:35.000Z', 'opened after midnight');
 select pg_temp.skip(25);
 select is(pg_temp.api(6, 'get_daily_status()') #>> '{data,dive,waitingUntil}', '2027-03-09T05:30:35.000Z', 'near midnight the wait is 30 minutes');
@@ -225,8 +229,13 @@ select pg_temp.at('2027-03-11 09:00 America/Toronto');
 select is(pg_temp.api(1, 'get_dive_history()') #>> '{data,stats,currentStreak}', '0', 'missing a day breaks the streak');
 select pg_temp.play(1, 'ccccccc');
 select is(pg_temp.api(1, 'get_dive_history()') #>> '{data,stats,latestDiveIsPersonalBest}', 'false', 'not a personal best');
+savepoint faculty;
+select pg_temp.play(11, 'ooooooo');  -- a second dive for a player with 1100: (6500 + 7000) / 6 dives
+select is(pg_temp.api(1, 'get_faculty_leaderboard()') #> '{data,entries,0}', '{"rank":1,"faculty":"Humanities","averageDepth":2250,"participants":5}', 'averages every dive, and counts a returning player once');
+rollback to savepoint faculty;
 select pg_temp.at('2027-03-12 09:00 America/Toronto');
 select is(pg_temp.code(1, 'start_daily_dive()'), 'NO_DAILY_GAME', 'a draft is not playable');
+select is(pg_temp.api(1, 'get_faculty_leaderboard()') #>> '{data,entries,0,averageDepth}', '1300', 'faculties still show on a day without a game');
 select pg_temp.at('2027-03-13 23:59:59 America/Toronto');
 select is(pg_temp.api(1, 'get_dive_history()') #>> '{data,stats,currentStreak}', '1', 'a day without a game does not break the streak');
 select pg_temp.play(1, 'ccccccc');
