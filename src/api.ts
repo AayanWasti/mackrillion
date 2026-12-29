@@ -35,7 +35,6 @@ export type Question = {
   prompt: string | null
   category?: string
   status: 'ready' | 'open' | 'answered' | 'timed_out'
-  starts_at?: string
   ends_at: string | null
   result: null | { answer: string; tier: string; depth: number }
 }
@@ -70,6 +69,8 @@ export interface Service {
   updateProfile(username: string, faculty: Faculty): Promise<Profile>
   getDailyStatus(): Promise<Day>
   startDailyDive(): Promise<Day>
+  /** Reveals the waiting question and starts its clock. Repeating it never restarts the clock. */
+  startNextQuestion(diveId: string, questionIndex: number): Promise<Day>
   submitAnswer(
     diveId: string,
     questionIndex: number,

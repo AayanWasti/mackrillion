@@ -119,7 +119,11 @@ function day(action = 'status', id?: string, index?: number, answer?: string) {
   if (id && id !== d.dive_id) throw Error('Flight changed. Refresh your status.')
   const q = d.questions.find((q) => ['ready', 'open'].includes(q.status))
   if (!q || !p) return d
-  if (action === 'start' && q.status === 'ready') {
+  if (
+    q.status === 'ready' &&
+    (action === 'start' ||
+      (action === 'next' && index === d.questions.indexOf(q)))
+  ) {
     d.dive_id ??= crypto.randomUUID()
     q.status = 'open'
     q.ends_at = iso(Date.now() + 25000)
@@ -207,6 +211,7 @@ export const mock: Service = {
   updateProfile: async (n, f) => profile(n, f),
   getDailyStatus: async () => day(),
   startDailyDive: async () => day('start'),
+  startNextQuestion: async (id, i) => day('next', id, i),
   submitAnswer: async (id, i, a) => day('answer', id, i, a),
   timeoutQuestion: async (id, i) => day('timeout', id, i),
   getDiveResults: async (id) => {

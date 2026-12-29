@@ -62,7 +62,6 @@ function toQuestions(dive: Dive | null): Question[] {
         category: now.category,
         prompt: now.prompt,
         status: 'open',
-        starts_at: now.startsAt,
         ends_at: now.deadline,
         result: null,
       }
@@ -157,10 +156,23 @@ export const real: Service = {
       ? Date.parse(dive.currentQuestion.startsAt) - now
       : 0
     if (wait <= 0) return toDay(dive, dive.serverTime)
-    // The next clock opens after the descent. Include any browser timer delay.
+    // The first clock opens after a short intro. Include any browser timer delay.
     const from = performance.now()
     await new Promise((done) => setTimeout(done, wait))
     return toDay(dive, new Date(now + (performance.now() - from)).toISOString())
+  },
+  async startNextQuestion(diveId, index) {
+    const r = await server().startNextQuestion(diveId, index)
+    // Another tab has already moved on.
+    if (r.error?.code === 'INVALID_QUESTION_INDEX') return getDailyStatus()
+    // The wait ended at midnight, so show how that flight finished.
+    if (r.error?.code === 'ALREADY_COMPLETED') {
+      const { dive } = await unwrap(server().getDiveResults(diveId))
+      await getDailyStatus().catch(() => {}) // the next reset has changed too
+      return toDay(dive, dive.serverTime)
+    }
+    const dive = await unwrap(Promise.resolve(r))
+    return toDay(dive, dive.serverTime)
   },
   async submitAnswer(diveId, index, answer) {
     const r = await server().submitAnswer(diveId, index, answer)
