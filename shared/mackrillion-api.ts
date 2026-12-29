@@ -56,6 +56,8 @@ export function createMacKrillionApi(supabase: SupabaseClient): MacKrillionApi {
     updateProfile: (username, faculty) => call('update_profile', { p_username: username, p_faculty: faculty }),
     getDailyStatus: () => call('get_daily_status'),
     startDailyDive: () => call('start_daily_dive'),
+    startNextQuestion: (diveId, questionIndex) =>
+      call('start_next_question', { p_dive_id: diveId, p_question_index: questionIndex }),
     submitAnswer: (diveId, questionIndex, answer) =>
       call('submit_answer', { p_dive_id: diveId, p_question_index: questionIndex, p_answer: answer }),
     timeoutQuestion: (diveId, questionIndex) =>

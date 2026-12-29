@@ -57,6 +57,7 @@ set local role authenticated;
 select set_config('test.dive', public.start_daily_dive() #>> '{data,diveId}', true);
 select is(public.submit_answer(current_setting('test.dive')::uuid, 0, 'grade') #>> '{data,answer}', 'Grades',
   'grade scores as Grades');
+select lives_ok(format('select public.start_next_question(%L, 1)', current_setting('test.dive')), 'the next question opens');
 select is(public.submit_answer(current_setting('test.dive')::uuid, 1, 'Texa') #>> '{data,correct}', 'false', 'refused');
 select is(public.submit_answer(current_setting('test.dive')::uuid, 1, 'Mark') #>> '{data,depthAwarded}', '100',
   'the singular of another spelling scores too');

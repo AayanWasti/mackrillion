@@ -14,6 +14,7 @@ The migrations do not change dashboard settings. Steps 2 to 4 are manual.
    5. `supabase/migrations/20261225060000_singular_plural.sql`
    6. `supabase/migrations/20261225070000_did_you_mean.sql`
    7. `supabase/migrations/20261225230000_username_filter_v2.sql`
+   8. `supabase/migrations/20261229210000_start_next_question.sql`. Run it before deploying a frontend that calls `startNextQuestion()`
 
    The third replaces the first version of the game. It moves the old tables, with any questions in them, to a schema called `legacy` that the game does not use.
 2. **Turn on anonymous sign-ins** on the [Auth providers page](https://supabase.com/dashboard/project/_/auth/providers).
@@ -67,7 +68,7 @@ A wrong guess that is one typo away from an answer (two typos in guesses of 10 l
 ## Change the rules
 
 ```sql
-update public.game_settings set question_seconds = 30;            -- also intro_seconds, transition_seconds,
+update public.game_settings set question_seconds = 30;            -- also intro_seconds,
                                                                   -- guesses_per_question, username_change_days,
                                                                   -- faculty_min_players
 update public.rarity_tiers set depth = 500 where tier = 'rare';   -- finished dives keep their depth
@@ -101,7 +102,7 @@ The tests need the [Supabase CLI](https://supabase.com/docs/guides/local-develop
 npx supabase init       # first time only; keep the existing files
 npx supabase start
 npx supabase db reset   # runs the migrations, then loads supabase/seed.sql
-npx supabase test db    # 392 checks
+npx supabase test db    # 426 checks
 bash supabase/tests/concurrency.sh
 ```
 
@@ -114,9 +115,9 @@ To use the frontend with the local database, set `enable_anonymous_sign_ins = tr
 | Area | Status |
 | --- | --- |
 | Migrations on top of the first version, with its data in place | Tested on Postgres 16 |
-| Profiles, gameplay, timing, rankings, streaks, clock changes, permissions | 128 automated checks pass |
-| Username filter; singular and plural answers | 188 and 47 automated checks pass |
-| Simultaneous usernames, starts, answers and guesses | Concurrency test passes |
+| Profiles, gameplay, timing, rankings, streaks, clock changes, permissions | 160 automated checks pass |
+| Username filter; singular and plural answers | 188 and 48 automated checks pass |
+| Simultaneous usernames, starts, answers, next questions and guesses | Concurrency test passes |
 | `shared/mackrillion-api.ts` with `@supabase/supabase-js` | Tested through PostgREST 16.8 with a stand-in for Supabase Auth |
 | The hosted Supabase project, its Auth service and the Supabase CLI commands above | **Not tested yet** |
 | CAPTCHA | **Not tested** |
@@ -124,7 +125,7 @@ To use the frontend with the local database, set `enable_anonymous_sign_ins = tr
 ## Security
 
 - Every table has Row Level Security on with no policies, and no grants to players. The browser cannot read or write any table.
-- Players can call only the 13 documented functions. Each one identifies the player from their session, not from an argument.
+- Players can call only the 14 documented functions. Each one identifies the player from their session, not from an argument.
 - Answers are never sent, except the player's own accepted ones. Later prompts are not sent until reached.
 - Leaderboards contain no player ids.
 - The frontend uses only the publishable key. Keep secret keys out of the repository and Vercel's `VITE_` variables.
@@ -133,7 +134,6 @@ To use the frontend with the local database, set `enable_anonymous_sign_ins = tr
 
 - Clearing browser storage, using a private window or switching device creates a new account. That person can dive again and appear twice in rankings. CAPTCHA and sign-in limits slow this down but cannot stop it.
 - A player who loses their session cannot recover their username or streak.
-- The next prompt arrives when the 4-second gap starts, so a script could read it slightly early.
 - Usernames and faculties are self-reported. Do not describe players as verified McMaster students.
 
 ## Upkeep
